@@ -24,9 +24,9 @@ import (
 func TestIMSEventType(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "Incident", IMSEvent{EventData: IMSEventData{IncidentNumber: 1}}.Event())
-	assert.Equal(t, "FieldReport", IMSEvent{EventData: IMSEventData{FieldReportNumber: 1}}.Event())
-	assert.Equal(t, "Visit", IMSEvent{EventData: IMSEventData{VisitNumber: 1}}.Event())
-	assert.Equal(t, "InitialEvent", IMSEvent{EventData: IMSEventData{InitialEvent: true}}.Event())
-	assert.Equal(t, "UnknownEvent", IMSEvent{}.Event())
+	assert.Equal(t, "Incident", IMSEvent{EventData: IMSEventData{IncidentNumber: 1}}.eventName())
+	assert.Equal(t, "FieldReport", IMSEvent{EventData: IMSEventData{FieldReportNumber: 1}}.eventName())
+	assert.Equal(t, "Visit", IMSEvent{EventData: IMSEventData{VisitNumber: 1}}.eventName())
+	assert.Equal(t, "InitialEvent", IMSEvent{EventData: IMSEventData{InitialEvent: true}}.eventName())
+	assert.Equal(t, "UnknownEvent", IMSEvent{}.eventName())
 }

@@ -221,7 +221,7 @@ func AddToMux(
 	// numbers), not record contents; clients fetch the actual data through the
 	// endpoints above. The requestor's token is only checked on connecting, so
 	// a stream outlives the token that opened it.
-	authed("GET /ims/api/eventsource", es.Server.Handler(EventSourceChannel), LogNothing)
+	authed("GET /ims/api/eventsource", es.Handler(), LogNothing)
 
 	authed("GET /ims/api/debug/buildinfo", GetBuildInfo{db, userStore, cfg.Core.Admins, cfg.Core.Location()}, LogMetadata)
 	authed("GET /ims/api/debug/runtimemetrics", GetRuntimeMetrics{db, userStore, cfg.Core.Admins}, LogMetadata)

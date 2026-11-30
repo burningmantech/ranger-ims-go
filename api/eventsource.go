@@ -19,13 +19,12 @@ package api
 import (
 	"encoding/json"
 	"log/slog"
+	"net/http"
 	"strconv"
 	"sync/atomic"
 
-	"github.com/launchdarkly/eventsource"
+	"github.com/burningmantech/ranger-ims-go/lib/eventsource"
 )
-
-const EventSourceChannel = "imsevents"
 
 //exhaustruct:optional
 type IMSEventData struct {
@@ -46,11 +45,15 @@ type IMSEvent struct {
 	EventData IMSEventData
 }
 
-func (e IMSEvent) Id() string {
-	return strconv.FormatInt(e.EventID, 10)
+func (e IMSEvent) toSSE() eventsource.Event {
+	return eventsource.Event{
+		ID:    strconv.FormatInt(e.EventID, 10),
+		Event: e.eventName(),
+		Data:  e.data(),
+	}
 }
 
-func (e IMSEvent) Event() string {
+func (e IMSEvent) eventName() string {
 	if e.EventData.IncidentNumber > 0 {
 		return "Incident"
 	}
@@ -66,7 +69,7 @@ func (e IMSEvent) Event() string {
 	return "UnknownEvent"
 }
 
-func (e IMSEvent) Data() string {
+func (e IMSEvent) data() string {
 	b, err := json.Marshal(e.EventData)
 	if err != nil {
 		slog.Error("Error converting IMSEvent to JSON", "EventData", e.EventData, "err", err)
@@ -80,36 +83,35 @@ type EventSourcerer struct {
 }
 
 func NewEventSourcerer() *EventSourcerer {
-	es := &EventSourcerer{
-		Server:    eventsource.NewServer(),
+	return &EventSourcerer{
+		Server:    eventsource.NewServer(eventsource.DefaultBufferSize),
 		IdCounter: atomic.Int64{},
 	}
-	es.Server.Register(EventSourceChannel, es)
-	es.Server.ReplayAll = true
-	return es
 }
 
-func (es *EventSourcerer) Replay(channel, id string) chan eventsource.Event {
-	if channel != EventSourceChannel {
-		return nil
-	}
-	out := make(chan eventsource.Event, 1)
-	out <- IMSEvent{
-		EventID: es.IdCounter.Load(),
-		EventData: IMSEventData{
-			InitialEvent: true,
-			Comment:      "The most recent SSE ID is provided in this message",
-		},
-	}
-	close(out)
-	return out
+// Handler streams IMS events, starting with an InitialEvent that tells the
+// client the most recent event ID.
+func (es *EventSourcerer) Handler() http.HandlerFunc {
+	return es.Server.Handler(func() eventsource.Event {
+		return IMSEvent{
+			EventID: es.IdCounter.Load(),
+			EventData: IMSEventData{
+				InitialEvent: true,
+				Comment:      "The most recent SSE ID is provided in this message",
+			},
+		}.toSSE()
+	})
+}
+
+func (es *EventSourcerer) publish(e IMSEvent) {
+	es.Server.Publish(e.toSSE())
 }
 
 func (es *EventSourcerer) notifyFieldReportUpdate(eventID int32, frNumber int32) {
 	if frNumber == 0 {
 		return
 	}
-	es.Server.Publish([]string{EventSourceChannel}, IMSEvent{
+	es.publish(IMSEvent{
 		EventID: es.IdCounter.Add(1),
 		EventData: IMSEventData{
 			EventID:           eventID,
@@ -122,7 +124,7 @@ func (es *EventSourcerer) notifyIncidentUpdate(eventID int32, incidentNumber int
 	if incidentNumber == 0 {
 		return
 	}
-	es.Server.Publish([]string{EventSourceChannel}, IMSEvent{
+	es.publish(IMSEvent{
 		EventID: es.IdCounter.Add(1),
 		EventData: IMSEventData{
 			EventID:        eventID,
@@ -142,7 +144,7 @@ func (es *EventSourcerer) notifyVisitUpdate(eventID int32, visitNumber int32) {
 	if visitNumber == 0 {
 		return
 	}
-	es.Server.Publish([]string{EventSourceChannel}, IMSEvent{
+	es.publish(IMSEvent{
 		EventID: es.IdCounter.Add(1),
 		EventData: IMSEventData{
 			EventID:     eventID,

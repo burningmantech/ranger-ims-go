@@ -15,16 +15,17 @@ WORKDIR /app
 # Install all the module dependencies early, so that this layer
 # can be cached before ranger-ims-go code is copied over.
 COPY go.mod go.sum ./
-RUN go mod download
+COPY tools/go.mod tools/go.sum ./tools/
+RUN go mod download && go -C tools mod download
 
 # Pre-compile the code generators into the Go build cache. The only inputs to
-# this layer are go.mod and go.sum, so it stays cached when only source changes,
-# leaving the generate step below with just a link to do.
+# this layer are the go.mod and go.sum files, so it stays cached when only
+# source changes, leaving the generate step below with just a link to do.
 #
 # Deliberately not a `RUN --mount=type=cache` on GOCACHE: BuildKit cache mounts
 # aren't exported by `cache-to: type=gha`, so they don't survive across CI
 # runners. The warm build cache has to live in the layer itself to be restorable.
-RUN CGO_ENABLED=0 go build -o /tmp/tools/ \
+RUN CGO_ENABLED=0 go build -modfile=tools/go.mod -o /tmp/tools/ \
       github.com/sqlc-dev/sqlc/cmd/sqlc \
       github.com/a-h/templ/cmd/templ \
       github.com/microsoft/TypeScript/tsc/cmd/tsc

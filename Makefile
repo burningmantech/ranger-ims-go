@@ -54,7 +54,7 @@ run: build
 ## run/live: run the application with reloading on file changes
 .PHONY: run/live
 run/live:
-	go tool air
+	go tool -modfile=tools/go.mod air
 
 
 # The compose targets pass an explicit --env-file so the stacks read their own
@@ -91,12 +91,16 @@ compose/live: .env.dev
 compose/quickstart: .env.quickstart
 	docker compose --env-file .env.quickstart -f docker-compose.quickstart.yml up --build
 
-## upgrade/deps/go: upgrade all Go deps
+## upgrade/deps/go: upgrade all Go deps, including the tools in tools/go.mod
+# templ's generator (a tool) and runtime library (an app dep) must stay on the
+# same version, so the tools module follows whatever templ the app resolved to.
 .PHONY: upgrade/deps/go
 upgrade/deps/go:
-	go get -u tool
 	go get -t -u ./...
 	go mod tidy
+	go -C tools get -u tool
+	go -C tools get github.com/a-h/templ@$$(go list -m -f '{{.Version}}' github.com/a-h/templ)
+	go -C tools mod tidy
 
 ## upgrade/deps/npm: upgrade all npm deps (root + playwright) to their latest
 ## versions, rewriting the package.json ranges and refreshing each lockfile.
@@ -114,13 +118,14 @@ upgrade/deps/npm:
 .PHONY: upgrade/deps/actions
 upgrade/deps/actions:
 	GITHUB_TOKEN="$${GITHUB_TOKEN:-$$(gh auth token 2>/dev/null)}" \
-		go tool github.com/suzuki-shunsuke/pinact/v5/cmd/pinact run --update
+		go tool -modfile=tools/go.mod pinact run --update
 	uvx pre-commit autoupdate
 
-# upgrade/go: updates go.mod to the latest go language version
+# upgrade/go: updates go.mod and tools/go.mod to the latest go language version
 .PHONY: upgrade/go
 upgrade/go:
 	go get go@latest
+	go -C tools get go@latest
 
 # upgrade/all: upgrade the Go version, Go and npm deps, and GitHub Actions
 .PHONY: upgrade/all

@@ -17,7 +17,9 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"strings"
@@ -25,17 +27,18 @@ import (
 
 	"github.com/burningmantech/ranger-ims-go/conf"
 	"github.com/burningmantech/ranger-ims-go/lib/conv"
-	"github.com/joho/godotenv"
+	"github.com/burningmantech/ranger-ims-go/lib/dotenv"
 )
 
 // mustApplyEnvConfig reads in the .env file and ENV variables and applies those to baseCfg.
 func mustApplyEnvConfig(baseCfg *conf.IMSConfig, envFileName string) *conf.IMSConfig {
-	err := godotenv.Load(envFileName)
+	err := dotenv.Load(envFileName)
+	notExist := errors.Is(err, fs.ErrNotExist)
 
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !notExist {
 		must(err)
 	}
-	if os.IsNotExist(err) {
+	if notExist {
 		// if it's not the default
 		if envFileName != ".env" {
 			must(fmt.Errorf("envfile '%v' was set by the caller, but the file was not found", envFileName))

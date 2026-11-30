@@ -22,6 +22,10 @@ Always generate through the build script (`make generate`/`make build`, or
 `go run bin/build/build.go [-generate-only]`). Don't run sqlc, templ, or tsc on their own; the script
 runs them in the right order.
 
+The dev tools (sqlc, templ, tsc, air, govulncheck, pinact) live in their own module, `tools/go.mod`,
+to keep their dependencies out of the app's `go.mod`. Run one with `go tool -modfile=tools/go.mod <tool>`
+from the repo root.
+
 Configuration is environment variables from `.env` (copy `.env.example`).
 
 ## Running

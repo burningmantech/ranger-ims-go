@@ -22,13 +22,14 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"golang.org/x/sync/errgroup"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 )
 
 var outputApp = flag.String("output-app", "ranger-ims-go", "Output app name")
@@ -46,15 +47,15 @@ func main() {
 
 	eg, gCtx := errgroup.WithContext(ctx)
 	eg.Go(func() error {
-		mustRunInDir(exec.CommandContext(gCtx, "go", "tool", "sqlc", "generate"), repo.Name())
+		mustRunInDir(goTool(gCtx, "sqlc", "generate"), repo.Name())
 		return nil
 	})
 	eg.Go(func() error {
-		mustRunInDir(exec.CommandContext(gCtx, "go", "tool", "templ", "generate"), repo.Name())
+		mustRunInDir(goTool(gCtx, "templ", "generate"), repo.Name())
 		return nil
 	})
 	eg.Go(func() error {
-		output := mustRunInDir(exec.CommandContext(gCtx, "go", "tool", "tsc", "--listEmittedFiles"), repo.Name())
+		output := mustRunInDir(goTool(gCtx, "tsc", "--listEmittedFiles"), repo.Name())
 		for line := range strings.Lines(string(output)) {
 			emitted, ok := strings.CutPrefix(strings.TrimSpace(line), "TSFILE: ")
 			// Skip anything that isn't JS, e.g. source maps, which can't take a comment.
@@ -107,6 +108,13 @@ func addTSGeneratedHeader(repo *os.Root, filename string) {
 		must(err)
 	}
 	must(f.Close())
+}
+
+// goTool runs a tool declared in tools/go.mod, which keeps the code generators'
+// dependencies out of the app's go.mod. It must run from the repo root.
+func goTool(ctx context.Context, args ...string) *exec.Cmd {
+	// #nosec G204: we control the command here
+	return exec.CommandContext(ctx, "go", append([]string{"tool", "-modfile=tools/go.mod"}, args...)...)
 }
 
 func mustRunInDir(cmd *exec.Cmd, dir string) []byte {

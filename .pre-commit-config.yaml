@@ -6,6 +6,7 @@ ci:
     - prepend-license
     - go-fmt
     - go-mod-tidy
+    - go-mod-tidy-tools
     - go-vet
 
 repos:
@@ -54,7 +55,7 @@ repos:
 
       - id: govulncheck
         name: govulncheck
-        entry: go tool govulncheck ./...
+        entry: go tool -modfile=tools/go.mod govulncheck ./...
         language: system
         types_or: [ go, go-mod, go-sum ]
         pass_filenames: false
@@ -78,4 +79,11 @@ repos:
         entry: go mod tidy
         language: system
         types_or: [ go, go-mod, go-sum ]
+        pass_filenames: false
+
+      - id: go-mod-tidy-tools
+        name: go mod tidy (tools)
+        entry: go -C tools mod tidy
+        language: system
+        files: ^tools/go\.(mod|sum)$
         pass_filenames: false

@@ -149,10 +149,12 @@ or use one of the compose stacks above (`make compose/live` or `make compose/qui
 
 Upgrade the Go toolchain simply by increasing the Go value in `go.mod`, e.g. https://github.com/burningmantech/ranger-ims-go/pull/64. Even Go major version upgrades (e.g. 1.23 to 1.24) are very unlikely to break anything, thanks to the Go 1.0 backward compatibility guarantee. If all the tests pass, you're all good.
 
-This line in go.mod should be left as the only line in the repo that specifies the Go version. For example, the Dockerfile depends on Go, but it inherits the value in go.mod.
+This line in go.mod should be left as the only line in the repo that specifies the Go version. For example, the Dockerfile depends on Go, but it inherits the value in go.mod. The one exception is `tools/go.mod`, which needs its own `go` line; `make upgrade/go` bumps both together.
 
-Upgrade all Go dependencies, including the tools declared in `go.mod` (sqlc, templ, tsc,
-air, etc.), by running:
+The dev tools (sqlc, templ, tsc, air, govulncheck, pinact) are declared in a separate module,
+`tools/go.mod`, so that their dependencies don't mingle with the app's. Run them with
+`go tool -modfile=tools/go.mod <tool>` from the repo root. Upgrade all Go dependencies, app
+and tools alike, by running:
 
 ```shell
 make upgrade/deps/go

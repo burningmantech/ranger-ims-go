@@ -266,7 +266,7 @@ jobs:
       # their output is checked in. `mode=max` on the cache export is what keeps
       # that affordable: the default `mode=min` only caches the last layer of the
       # final stage, which caches nothing useful in a multi-stage build. The
-      # Dockerfile builds the generators in a layer keyed only on go.mod/go.sum,
+      # Dockerfile builds the generators in a layer keyed only on the go.mod/go.sum files,
       # so source-only changes restore it from cache instead of rebuilding.
       - name: Build Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

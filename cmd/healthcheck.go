@@ -37,6 +37,8 @@ var healthCheckCommand = command{
 func runHealthCheck(ctx context.Context, args []string, std stdio) (exitCode int) {
 	fs := newFlagSet("healthcheck", healthCheckLong, std)
 	serverURL := fs.String("server-url", "", "The server URL and port of an IMS server (required)")
+	// Production's healthcheck still says --server_url. Remove this once it's migrated.
+	fs.StringVar(serverURL, "server_url", "", "Deprecated: use --server-url")
 	if code, ok := parseFlags(fs, args); !ok {
 		return code
 	}

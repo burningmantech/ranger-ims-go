@@ -100,9 +100,9 @@ func TestRunUnknownFlag(t *testing.T) {
 	t.Parallel()
 	std := newTestStdio()
 
-	code := run(t.Context(), []string{"healthcheck", "--server_url", "http://localhost"}, std.stdio)
+	code := run(t.Context(), []string{"healthcheck", "--server", "http://localhost"}, std.stdio)
 	assert.Equal(t, 2, code)
-	assert.Contains(t, std.err.String(), "flag provided but not defined: -server_url")
+	assert.Contains(t, std.err.String(), "flag provided but not defined: -server")
 }
 
 func TestRunUnexpectedArgs(t *testing.T) {
@@ -130,6 +130,16 @@ func TestRunHealthCheck(t *testing.T) {
 	std := newTestStdio()
 
 	code := run(t.Context(), []string{"healthcheck", "--server-url", ser.URL}, std.stdio)
+	require.Equal(t, 0, code)
+}
+
+func TestRunHealthCheckDeprecatedServerURLFlag(t *testing.T) {
+	t.Parallel()
+	ser := httptest.NewServer(api.AddBasicHandlers(nil))
+	t.Cleanup(ser.Close)
+	std := newTestStdio()
+
+	code := run(t.Context(), []string{"healthcheck", "--server_url", ser.URL}, std.stdio)
 	require.Equal(t, 0, code)
 }
 

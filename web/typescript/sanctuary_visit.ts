@@ -274,6 +274,11 @@ function displayVisit(): void {
     } else {
         ims.disableEditing();
     }
+    // Attaching a Visit to an Incident changes the Incident too, so the server
+    // requires Incident write access for it.
+    if (!ims.eventAccess?.writeIncidents) {
+        el.parentIncident.disabled = true;
+    }
 
     if (ims.eventAccess?.attachFiles) {
         el.attachFile.classList.remove("hidden");

@@ -267,7 +267,6 @@ func TestCreateAndUpdateVisit(t *testing.T) {
 	updates = imsjson.Visit{
 		Event:                visitReq.Event,
 		Number:               num,
-		Incident:             new(int32(0)),
 		GuestPreferredName:   new(""),
 		GuestLegalName:       new(""),
 		GuestDescription:     new(""),
@@ -369,6 +368,64 @@ func TestCreateAndUpdateVisit(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.NoError(t, resp.Body.Close())
 	require.Empty(t, *retrievedVisitAfterUpdate.Rangers)
+}
+
+func TestVisitIncidentRequiresIncidentWriter(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	srv := newServer(t)
+
+	apisAdmin := srv.admin(ctx)
+	apisNonAdmin := srv.alice(ctx)
+
+	// Alice may write Visits but not Incidents; the admin may write both.
+	eventName := newEventWithVisitWriter(t, apisAdmin)
+	resp := apisAdmin.addWriter(ctx, eventName, userAdminHandle)
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+
+	incidentNumber := apisAdmin.newIncidentSuccess(ctx, imsjson.Incident{Event: eventName})
+	num := apisNonAdmin.newVisitSuccess(ctx, imsjson.Visit{Event: eventName})
+
+	// Alice can't create a Visit already attached to an Incident
+	resp = apisNonAdmin.newVisit(ctx, imsjson.Visit{Event: eventName, Incident: &incidentNumber})
+	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+
+	// Alice can't attach a Visit to an Incident
+	resp = apisNonAdmin.updateVisit(ctx, eventName, num, imsjson.Visit{
+		Event:              eventName,
+		Number:             num,
+		Incident:           &incidentNumber,
+		GuestPreferredName: new("Should not be saved"),
+	})
+	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	visit, resp := apisNonAdmin.getVisit(ctx, eventName, num)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	require.Nil(t, visit.Incident)
+	require.Nil(t, visit.GuestPreferredName)
+
+	// The admin can attach it
+	resp = apisAdmin.updateVisit(ctx, eventName, num, imsjson.Visit{Event: eventName, Number: num, Incident: &incidentNumber})
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+
+	// Alice can't detach it
+	resp = apisNonAdmin.updateVisit(ctx, eventName, num, imsjson.Visit{Event: eventName, Number: num, Incident: new(int32(0))})
+	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+
+	// but Alice can still edit the Visit's other fields
+	resp = apisNonAdmin.updateVisit(ctx, eventName, num, imsjson.Visit{Event: eventName, Number: num, GuestPreferredName: new("Buffy")})
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	visit, resp = apisNonAdmin.getVisit(ctx, eventName, num)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	require.Equal(t, incidentNumber, *visit.Incident)
+	require.Equal(t, "Buffy", *visit.GuestPreferredName)
 }
 
 func TestCreateAndAttachFileToVisit(t *testing.T) {

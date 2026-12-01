@@ -369,6 +369,10 @@ func (action EditFieldReport) editFieldReport(req *http.Request) *herr.HTTPError
 
 	// If there's an "action" in the form, we're either linking or unlinking this FR from an Incident.
 	if queryAction := req.FormValue("action"); queryAction != "" {
+		// Attaching or detaching a Field Report changes the Incident too.
+		if eventPermissions&authz.EventWriteIncidents == 0 {
+			return herr.Forbidden("The requestor does not have EventWriteIncidents permission, which is needed to change a Field Report's Incident", nil)
+		}
 		targetIncidentVal := req.FormValue("incident")
 
 		// TODO: get rid of this "action" framework, and just allow a standard POST, as with visit's incident field.

@@ -325,13 +325,13 @@ func TestVisitVersionLifecycleAndReassignment(t *testing.T) {
 	require.Equal(t, int32(3), retrieved.Version)
 
 	// Assigning the visit to an incident is stored on the visit, so the
-	// incident's version stays put. Incident operations use the admin here:
-	// granting Alice VisitWriter above replaced her person-expression access
-	// rules, including her Writer role.
+	// incident's version stays put. Incident operations, including attaching
+	// the visit, use the admin here: granting Alice VisitWriter above replaced
+	// her person-expression access rules, including her Writer role.
 	incidentNum := apisAdmin.newIncidentSuccess(ctx, sampleIncident1(eventName))
 	incidentBefore := incidentVersion(ctx, t, apisAdmin, eventName, incidentNum)
 
-	resp = apis.updateVisit(ctx, eventName, visitNum, imsjson.Visit{
+	resp = apisAdmin.updateVisit(ctx, eventName, visitNum, imsjson.Visit{
 		Event:    eventName,
 		Number:   visitNum,
 		Incident: &incidentNum,

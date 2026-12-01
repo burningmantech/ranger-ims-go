@@ -180,18 +180,37 @@ func TestCreateAndUpdateFieldReport(t *testing.T) {
 	incidentNumber := apisAdmin.newIncidentSuccess(ctx, imsjson.Incident{
 		Event: eventName,
 	})
+	// Alice is only a Reporter, so she can't attach it
 	resp = apisAlice.attachFieldReportToIncident(ctx, eventName, num, incidentNumber)
+	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	fieldReportAfterAttach, resp := apisAlice.getFieldReport(ctx, eventName, num)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	require.Nil(t, fieldReportAfterAttach.Incident)
+
+	// but the admin, an Incident writer, can
+	resp = apisAdmin.attachFieldReportToIncident(ctx, eventName, num, incidentNumber)
 	require.Equal(t, http.StatusNoContent, resp.StatusCode)
 	require.NoError(t, resp.Body.Close())
 
 	// confirm it worked
-	fieldReportAfterAttach, resp := apisAlice.getFieldReport(ctx, eventName, num)
+	fieldReportAfterAttach, resp = apisAlice.getFieldReport(ctx, eventName, num)
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.NoError(t, resp.Body.Close())
 	require.Equal(t, incidentNumber, *fieldReportAfterAttach.Incident)
 
-	// detach again
+	// Alice can't detach it either
 	resp = apisAlice.detachFieldReportFromIncident(ctx, eventName, num)
+	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	fieldReportAfterAttach, resp = apisAlice.getFieldReport(ctx, eventName, num)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NoError(t, resp.Body.Close())
+	require.Equal(t, incidentNumber, *fieldReportAfterAttach.Incident)
+
+	// the admin detaches it
+	resp = apisAdmin.detachFieldReportFromIncident(ctx, eventName, num)
 	require.Equal(t, http.StatusNoContent, resp.StatusCode)
 	require.NoError(t, resp.Body.Close())
 

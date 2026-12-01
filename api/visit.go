@@ -341,6 +341,10 @@ func (action NewVisit) newVisit(req *http.Request) (visitNumber int32, location 
 	if errHTTP != nil {
 		return 0, "", errHTTP.From("[readBodyAs]")
 	}
+	errHTTP = checkVisitIncidentPermission(newVisit, eventPermissions)
+	if errHTTP != nil {
+		return 0, "", errHTTP.From("[checkVisitIncidentPermission]")
+	}
 
 	author := jwtCtx.Claims.RangerHandle()
 
@@ -391,6 +395,16 @@ func (action NewVisit) newVisit(req *http.Request) (visitNumber int32, location 
 	}
 
 	return newVisit.Number, fmt.Sprintf("/ims/api/events/%v/visits/%d", event.Name, newVisit.Number), nil
+}
+
+// checkVisitIncidentPermission rejects a request that sets or clears the Visit's
+// Incident unless the requestor may also write Incidents, since attaching or
+// detaching a Visit changes the Incident too.
+func checkVisitIncidentPermission(v imsjson.Visit, eventPermissions authz.EventPermissionMask) *herr.HTTPError {
+	if v.Incident != nil && eventPermissions&authz.EventWriteIncidents == 0 {
+		return herr.Forbidden("The requestor does not have EventWriteIncidents permission, which is needed to change a Visit's Incident", nil)
+	}
+	return nil
 }
 
 // validateVisitEdit checks that the edit's text fits the VISIT table's columns.
@@ -674,6 +688,10 @@ func (action EditVisit) editVisit(req *http.Request) *herr.HTTPError {
 	newVisit, errHTTP := readBodyAs[imsjson.Visit](req)
 	if errHTTP != nil {
 		return errHTTP.From("[readBodyAs]")
+	}
+	errHTTP = checkVisitIncidentPermission(newVisit, eventPermissions)
+	if errHTTP != nil {
+		return errHTTP.From("[checkVisitIncidentPermission]")
 	}
 	newVisit.Event = event.Name
 	newVisit.EventID = event.ID

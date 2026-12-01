@@ -14,11 +14,9 @@
 // limitations under the License.
 //
 
-package cmd
+package main
 
 import (
-	"bytes"
-	"strings"
 	"testing"
 
 	"github.com/burningmantech/ranger-ims-go/lib/argon2id"
@@ -26,19 +24,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// This runs through rootCmd, which is shared global state, so it must stay
-// the only test in the package that executes a command.
 func TestHashPassword(t *testing.T) {
 	t.Parallel()
-	var out bytes.Buffer
-	rootCmd.SetOut(&out)
-	t.Cleanup(func() { rootCmd.SetOut(nil) })
-	rootCmd.SetArgs([]string{"hash_password", "--password", "correct horse"})
-	t.Cleanup(func() { rootCmd.SetArgs(nil) })
+	hash := hashPassword("correct horse")
 
-	require.NoError(t, rootCmd.Execute())
-
-	hash := strings.TrimSpace(out.String())
 	params, _, _, err := argon2id.DecodeHash(hash)
 	require.NoError(t, err)
 	assert.Equal(t, argon2id.ClubhouseParams.MemoryKiB, params.MemoryKiB)

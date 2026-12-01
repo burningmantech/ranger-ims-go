@@ -14,32 +14,31 @@
 // limitations under the License.
 //
 
-package cmd
+// hashpassword prints a salted argon2id hash of a password, in the form used
+// for Clubhouse passwords.
+//
+//	go run bin/hashpassword/hashpassword.go --password 'correct horse'
+package main
 
 import (
+	"flag"
 	"fmt"
+	"os"
+
 	"github.com/burningmantech/ranger-ims-go/lib/argon2id"
-	"github.com/spf13/cobra"
 )
 
-var hashPasswordCmd = &cobra.Command{
-	Use:   "hash_password",
-	Short: "Get a salted hash of a password",
-	Long: "Get a salted hash of a password\n\n" +
-		"The result will be of the form ${salt}:${hashedPassword}",
-	Run: runHashPassword,
+func main() {
+	password := flag.String("password", "", "The password to hash (required)")
+	flag.Parse()
+	if *password == "" {
+		_, _ = fmt.Fprintln(os.Stderr, "Error: required flag --password not set")
+		flag.Usage()
+		os.Exit(2)
+	}
+	_, _ = fmt.Fprintln(os.Stdout, hashPassword(*password))
 }
 
-// password gets passed in as a flag.
-var password string
-
-func init() {
-	rootCmd.AddCommand(hashPasswordCmd)
-
-	hashPasswordCmd.Flags().StringVar(&password, "password", "", "The password to hash")
-	_ = hashPasswordCmd.MarkFlagRequired("password")
-}
-
-func runHashPassword(cmd *cobra.Command, args []string) {
-	_, _ = fmt.Fprintln(cmd.OutOrStdout(), argon2id.CreateHash(password, argon2id.ClubhouseParams))
+func hashPassword(password string) string {
+	return argon2id.CreateHash(password, argon2id.ClubhouseParams)
 }

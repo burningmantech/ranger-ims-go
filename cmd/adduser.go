@@ -21,6 +21,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"strings"
@@ -30,63 +31,86 @@ import (
 	"github.com/burningmantech/ranger-ims-go/lib/argon2id"
 	"github.com/burningmantech/ranger-ims-go/store"
 	"github.com/burningmantech/ranger-ims-go/store/imsdb"
-	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
 
-var addUserCmd = &cobra.Command{
-	Use:   "add-user",
-	Short: "Add or update a user in the IMS-native directory",
-	Long: "Add or update a user in the IMS-native directory\n\n" +
-		"This is for deployments with IMS_DIRECTORY=ims, and it's mainly useful for\n" +
-		"bootstrapping: a fresh deployment has no users, and the admin web UI requires\n" +
-		"logging in as a user listed in IMS_ADMINS. Use this command to create that\n" +
-		"first user, then add their handle to IMS_ADMINS.\n\n" +
-		"If a user with the given handle already exists, their password (and email,\n" +
-		"if provided) is updated, and the user is marked active.\n\n" +
-		"The password is read from an interactive prompt, or from stdin\n" +
-		"with --password-stdin.",
-	RunE: runAddUser,
+const addUserLong = "Add or update a user in the IMS-native directory\n\n" +
+	"This is for deployments with IMS_DIRECTORY=ims, and it's mainly useful for\n" +
+	"bootstrapping: a fresh deployment has no users, and the admin web UI requires\n" +
+	"logging in as a user listed in IMS_ADMINS. Use this command to create that\n" +
+	"first user, then add their handle to IMS_ADMINS.\n\n" +
+	"If a user with the given handle already exists, their password (and email,\n" +
+	"if provided) is updated, and the user is marked active.\n\n" +
+	"The password is read from an interactive prompt, or from stdin\n" +
+	"with --password-stdin."
+
+var addUserCommand = command{
+	name:    "add-user",
+	summary: "Add or update a user in the IMS-native directory",
+	run:     runAddUser,
 }
 
-var (
-	addUserEnvFilename   string
-	addUserHandle        string
-	addUserEmail         string
-	addUserOnsite        bool
-	addUserPasswordStdin bool
-)
+type addUserOptions struct {
+	envFilename string
+	handle      string
+	email       string
+	// onsite is nil when --onsite wasn't given, so an existing user's value is kept.
+	onsite        *bool
+	passwordStdin bool
+}
 
-func init() {
-	rootCmd.AddCommand(addUserCmd)
-
-	addUserCmd.Flags().StringVar(&addUserEnvFilename, envfileFlagName, envFileDefaultName,
-		"An env file from which to load IMS server configuration. "+
-			"Defaults to '.env' in the current directory")
-	addUserCmd.Flags().StringVar(&addUserHandle, "handle", "",
-		"The user's handle, i.e. the name they use to log in")
-	addUserCmd.Flags().StringVar(&addUserEmail, "email", "",
-		"The user's email address (optional; may also be used to log in)")
-	addUserCmd.Flags().BoolVar(&addUserOnsite, "onsite", false,
+func parseAddUserFlags(args []string, std stdio) (opts addUserOptions, exitCode int, ok bool) {
+	fs := newFlagSet("add-user", addUserLong, std)
+	envFilename := fs.String(envfileFlagName, envFileDefaultName, envfileFlagUsage)
+	handle := fs.String("handle", "", "The user's handle, i.e. the name they use to log in (required)")
+	email := fs.String("email", "", "The user's email address (optional; may also be used to log in)")
+	onsite := fs.Bool("onsite", false,
 		"Mark the user as onsite (relevant only to 'onsite' validity access rules)")
-	addUserCmd.Flags().BoolVar(&addUserPasswordStdin, "password-stdin", false,
+	passwordStdin := fs.Bool("password-stdin", false,
 		"Read the password from stdin rather than prompting for it")
-	_ = addUserCmd.MarkFlagRequired("handle")
-}
-
-func runAddUser(cmd *cobra.Command, args []string) error {
-	ctx := cmd.Context()
-	if ctx == nil {
-		ctx = context.Background()
+	if code, ok := parseFlags(fs, args); !ok {
+		return addUserOptions{}, code, false
+	}
+	if code, ok := requireFlag(fs, "handle"); !ok {
+		return addUserOptions{}, code, false
 	}
 
-	imsCfg := mustApplyEnvConfig(conf.DefaultIMS(), addUserEnvFilename)
+	var onsiteOpt *bool
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "onsite" {
+			onsiteOpt = onsite
+		}
+	})
+	return addUserOptions{
+		envFilename:   *envFilename,
+		handle:        *handle,
+		email:         *email,
+		onsite:        onsiteOpt,
+		passwordStdin: *passwordStdin,
+	}, 0, true
+}
+
+func runAddUser(ctx context.Context, args []string, std stdio) (exitCode int) {
+	opts, code, ok := parseAddUserFlags(args, std)
+	if !ok {
+		return code
+	}
+	err := addUser(ctx, opts, std)
+	if err != nil {
+		_, _ = fmt.Fprintf(std.err, "Error: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func addUser(ctx context.Context, opts addUserOptions, std stdio) error {
+	imsCfg := mustApplyEnvConfig(conf.DefaultIMS(), opts.envFilename)
 	err := checkAddUserConfig(imsCfg)
 	if err != nil {
 		return err
 	}
 
-	password, err := readPassword(addUserPasswordStdin, cmd.InOrStdin())
+	password, err := readPassword(opts.passwordStdin, std.in)
 	if err != nil {
 		return fmt.Errorf("[readPassword]: %w", err)
 	}
@@ -99,20 +123,17 @@ func runAddUser(cmd *cobra.Command, args []string) error {
 	defer func() { _ = imsDB.Close() }()
 	imsDBQ := store.NewDBQ(imsDB, imsdb.New())
 
-	var onsite *bool
-	if cmd.Flags().Changed("onsite") {
-		onsite = &addUserOnsite
-	}
-	created, err := upsertDirectoryUser(ctx, imsDBQ, addUserHandle, addUserEmail, onsite, hashed)
+	created, err := upsertDirectoryUser(ctx, imsDBQ, opts.handle, opts.email, opts.onsite, hashed)
 	if err != nil {
 		return err
 	}
+	// These go to stderr, as cobra's cmd.Printf did.
 	if created {
-		cmd.Printf("Created user %v\n", addUserHandle)
+		_, _ = fmt.Fprintf(std.err, "Created user %v\n", opts.handle)
 	} else {
-		cmd.Printf("Updated existing user %v\n", addUserHandle)
+		_, _ = fmt.Fprintf(std.err, "Updated existing user %v\n", opts.handle)
 	}
-	cmd.Printf("To make this user an IMS administrator, add %q to IMS_ADMINS\n", addUserHandle)
+	_, _ = fmt.Fprintf(std.err, "To make this user an IMS administrator, add %q to IMS_ADMINS\n", opts.handle)
 	return nil
 }
 

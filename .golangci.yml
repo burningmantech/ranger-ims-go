@@ -50,7 +50,6 @@ linters:
       # Patterns must match the whole package-qualified type name.
       ignore-patterns:
         - 'github\.com/aws/.*'
-        - 'github\.com/spf13/cobra\..*'
         - 'github\.com/testcontainers/.*'
         - 'net/http\..*'
         - 'runtime/metrics\..*'

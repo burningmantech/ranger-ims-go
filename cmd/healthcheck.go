@@ -22,31 +22,28 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
-
-	"github.com/spf13/cobra"
 )
 
-var healthCheckCmd = &cobra.Command{
-	Use:   "healthcheck",
-	Short: "Perform a health check against an IMS server",
-	Long:  "Perform a health check against an IMS server",
-	Run:   runHealthCheck,
+const healthCheckLong = "Perform a health check against an IMS server"
+
+var healthCheckCommand = command{
+	name:    "healthcheck",
+	summary: "Perform a health check against an IMS server",
+	run:     runHealthCheck,
 }
 
-var serverURL string
-
-func init() {
-	rootCmd.AddCommand(healthCheckCmd)
-
-	healthCheckCmd.Flags().StringVar(&serverURL, "server_url", "", "The server URL and port of an IMS server")
-	_ = healthCheckCmd.MarkFlagRequired("server_url")
-}
-
-func runHealthCheck(cmd *cobra.Command, args []string) {
-	os.Exit(runHealthCheckInternal(cmd.Context(), serverURL))
+func runHealthCheck(ctx context.Context, args []string, std stdio) (exitCode int) {
+	fs := newFlagSet("healthcheck", healthCheckLong, std)
+	serverURL := fs.String("server-url", "", "The server URL and port of an IMS server (required)")
+	if code, ok := parseFlags(fs, args); !ok {
+		return code
+	}
+	if code, ok := requireFlag(fs, "server-url"); !ok {
+		return code
+	}
+	return runHealthCheckInternal(ctx, *serverURL)
 }
 
 func runHealthCheckInternal(ctx context.Context, serverURL string) int {

@@ -42,32 +42,36 @@ import (
 	"github.com/burningmantech/ranger-ims-go/store/errorlog"
 	"github.com/burningmantech/ranger-ims-go/store/imsdb"
 	"github.com/burningmantech/ranger-ims-go/web"
-	"github.com/spf13/cobra"
 )
 
 const (
 	envfileFlagName    = "envfile"
 	envFileDefaultName = ".env"
-
-	printConfigFlagName = "print-config"
+	envfileFlagUsage   = "An env file from which to load IMS server configuration"
 )
 
-// serveCmd represents the serve command.
-var serveCmd = &cobra.Command{
-	Use:   "serve",
-	Short: "Launch the IMS server",
-	Long: "Launch the IMS server\n\n" +
-		"Configuration will be read from .env, and can be overridden by environment variables.",
-	Run: runServer,
+const serveLong = "Launch the IMS server\n\n" +
+	"Configuration will be read from .env, and can be overridden by environment variables."
+
+var serveCommand = command{
+	name:    "serve",
+	summary: "Launch the IMS server",
+	run:     runServe,
 }
 
-func runServer(cmd *cobra.Command, args []string) {
-	baseCfg := conf.DefaultIMS()
-	imsCfg := mustApplyEnvConfig(baseCfg, envFilename)
+func runServe(ctx context.Context, args []string, std stdio) (exitCode int) {
+	fs := newFlagSet("serve", serveLong, std)
+	envFilename := fs.String(envfileFlagName, envFileDefaultName, envfileFlagUsage)
+	printConfig := fs.Bool("print-config", true, "Whether to print the redacted IMSConfig on server startup")
+	if code, ok := parseFlags(fs, args); !ok {
+		return code
+	}
+
+	imsCfg := mustApplyEnvConfig(conf.DefaultIMS(), *envFilename)
 	// We don't actually use this chan outside tests, but it needs to be passed in
 	// as a dummy value.
 	started := make(chan struct{}, 1)
-	os.Exit(runServerInternal(context.Background(), imsCfg, printConfig, started))
+	return runServerInternal(ctx, imsCfg, *printConfig, started)
 }
 
 // runServerInternal starts the IMS server and blocks until it is terminated.
@@ -235,20 +239,6 @@ func configureLogger(imsCfg *conf.IMSConfig) {
 	//)
 	// slog.SetDefault(logger)
 	slog.SetLogLoggerLevel(logLevel)
-}
-
-var (
-	envFilename string
-	printConfig bool
-)
-
-func init() {
-	rootCmd.AddCommand(serveCmd)
-	serveCmd.Flags().StringVar(&envFilename, envfileFlagName, envFileDefaultName,
-		"An env file from which to load IMS server configuration. "+
-			"Defaults to '.env' in the current directory")
-	serveCmd.Flags().BoolVar(&printConfig, printConfigFlagName, true,
-		"Whether to print the redacted IMSConfig on server startup")
 }
 
 // must logs an error and panics. This should only be done for

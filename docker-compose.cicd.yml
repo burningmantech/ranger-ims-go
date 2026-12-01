@@ -21,7 +21,7 @@ services:
       clubhouse-db:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD", "/opt/ims/bin/ims", "healthcheck", "--server_url", "http://ims-go:80" ]
+      test: [ "CMD", "/opt/ims/bin/ims", "healthcheck", "--server-url", "http://ims-go:80" ]
       interval: 1s
       timeout: 3s
       retries: 30

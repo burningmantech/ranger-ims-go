@@ -89,7 +89,8 @@ Never hand-edit these gitignored outputs; edit the source and regenerate. CI, th
 
 ## Project layout
 
-- `main.go` → `cmd/`: Cobra commands (`serve`, `healthcheck`, `hash_password`, `add-user`)
+- `main.go` → `cmd/`: subcommands (`serve`, `healthcheck`, `add-user`), dispatched by hand with the standard `flag` package
+- `bin/`: dev tools run with `go run`, e.g. `bin/hashpassword` (argon2id hash of a password)
 - `api/`: REST/JSON API handlers and middleware; routes registered in `AddToMux()` in `api/mux.go`
 - `web/`: web UI handlers, templ templates, TypeScript, static assets
 - `store/`: IMS database layer (`store.DBQ` wraps the `*sql.DB` and the sqlc `Querier`)

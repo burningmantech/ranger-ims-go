@@ -124,8 +124,6 @@ test("the filter controls and per-type checkboxes are wired", async (): Promise<
 
     pickMenuItem("show_state_menu", "active");
     expect(document.getElementById("show_state")!.querySelector(".selection")!.textContent).toBe("Active");
-    pickMenuItem("show_days_menu", "1");
-    expect(document.getElementById("show_days")!.querySelector(".selection")!.textContent).toBe("Last 2 Days");
     pickMenuItem("show_rows_menu", "50");
     expect(document.getElementById("show_rows")!.querySelector(".selection")!.textContent).toBe("50 Rows");
 });
@@ -288,32 +286,12 @@ test("clicking a single type checkbox narrows the type filter", async (): Promis
     expect(table.fixedSearch("type", 1)).toBe(true);
 });
 
-test("the days filter hides incidents not modified within the window", async (): Promise<void> => {
-    serverIncidents[0]!.last_modified = new Date().toISOString();
-    serverIncidents[1]!.last_modified = "2000-01-01T00:00:00Z";
-    await initIncidentsPage();
-    const table = MockDataTable.lastInstance!;
-
-    // "all" days (the default): both pass.
-    expect(table.fixedSearch("modification_date", 0)).toBe(true);
-    expect(table.fixedSearch("modification_date", 1)).toBe(true);
-
-    // Last day only: the year-2000 incident is filtered out.
-    page.showDays(1, false);
-    expect(table.fixedSearch("modification_date", 0)).toBe(true);
-    expect(table.fixedSearch("modification_date", 1)).toBe(false);
-});
-
 test("show* controls update the dropdown labels and the URL hash", async (): Promise<void> => {
     await initIncidentsPage();
 
     pickMenuItem("show_state_menu", "all");
     expect(document.getElementById("show_state")!.querySelector(".selection")!.textContent).toBe("All States");
     expect(window.location.hash).toContain("state=all");
-
-    pickMenuItem("show_days_menu", "1");
-    expect(document.getElementById("show_days")!.querySelector(".selection")!.textContent).not.toBe("");
-    expect(window.location.hash).toContain("days=1");
 
     pickMenuItem("show_rows_menu", "50");
     expect(window.location.hash).toContain("rows=50");

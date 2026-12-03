@@ -103,34 +103,6 @@ templ Incidents(deployment, versionName, versionRef, eventName string) {
         </ul>
         { }
         <button
-                id="show_days"
-                type="button"
-                title="Filter by last modified date"
-                class="btn btn-light btn-sm dropdown-toggle"
-                popovertarget="show_days_menu"
-        >
-
-          <span class="selection">All Days</span>
-        </button>
-        <ul id="show_days_menu" class="dropdown-menu" popover>
-          <li id="show_days_all">
-            <button type="button" class="name dropdown-item" data-value="all">All Days</button>
-          </li>
-          <li id="show_days_0">
-            <button type="button" class="name dropdown-item" data-value="0">Today</button>
-          </li>
-          <li id="show_days_1">
-            <button type="button" class="name dropdown-item" data-value="1">Last 2 Days</button>
-          </li>
-          <li id="show_days_2">
-            <button type="button" class="name dropdown-item" data-value="2">Last 3 Days</button>
-          </li>
-          <li id="show_days_3">
-            <button type="button" class="name dropdown-item" data-value="3">Last 4 Days</button>
-          </li>
-        </ul>
-        { }
-        <button
                 id="show_type"
                 type="button"
                 class="btn btn-light btn-sm dropdown-toggle"

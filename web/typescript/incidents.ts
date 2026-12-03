@@ -29,10 +29,6 @@ let _searchDelayTimer: number|undefined = undefined;
 let _showState: ims.IncidentsTableState|null = null;
 const defaultState: ims.IncidentsTableState = "open";
 
-let _showModifiedAfter: Date|null = null;
-let _showDaysBack: number|string|null = null;
-const defaultDaysBack = "all";
-
 // list of Incident Types to show, in text form
 let _showTypes: string[] = [];
 let _showBlankType = true;
@@ -63,11 +59,9 @@ const el = {
     newIncident: ims.typedElement("new_incident", HTMLElement),
 
     showState: ims.typedElement("show_state", HTMLButtonElement),
-    showDays: ims.typedElement("show_days", HTMLButtonElement),
     showType: ims.typedElement("show_type", HTMLElement),
     showRows: ims.typedElement("show_rows", HTMLButtonElement),
     showStateMenu: ims.typedElement("show_state_menu", HTMLUListElement),
-    showDaysMenu: ims.typedElement("show_days_menu", HTMLUListElement),
     showRowsMenu: ims.typedElement("show_rows_menu", HTMLUListElement),
 
     ulShowType: ims.typedElement("ul_show_type", HTMLUListElement),
@@ -108,7 +102,6 @@ async function initIncidentsPage(): Promise<void> {
             showState(state, true);
         }
     });
-    ims.onMenuPick(el.showDaysMenu, (days: string): void => showDays(days, true));
     ims.onMenuPick(el.showRowsMenu, (rows: string): void => showRows(rows, true));
     el.showTypeToggleAll.addEventListener("click", toggleCheckAllTypes);
 
@@ -522,8 +515,6 @@ function initTableButtons(): void {
     }
     showState(state, false);
 
-    showDays(fragmentParams.get("days")??defaultDaysBack, false);
-
     showRows(
         ims.coalesceRowsPerPage(
         fragmentParams.get("rows"),
@@ -608,14 +599,6 @@ function initSearch(): void {
         },
     );
 
-    incidentsTable!.search.fixed("modification_date",
-        function(_searchStr: string, _rowData: object, rowIndex: number): boolean {
-            const incident: ims.IncidentListItem = incidentsTable!.data()[rowIndex]!;
-            return !(_showModifiedAfter != null &&
-                new Date(Date.parse(incident.last_modified!)) < _showModifiedAfter);
-        },
-    );
-
     incidentsTable!.search.fixed("state", function(_searchStr: string, _rowData: object, rowIndex: number): boolean {
         const incident: ims.IncidentListItem = incidentsTable!.data()[rowIndex]!;
         let state: ims.IncidentState;
@@ -691,35 +674,6 @@ export function showState(stateToShow: ims.IncidentsTableState, replaceState: bo
     incidentsTable!.draw();
 }
 
-
-//
-// Show days button handling
-//
-
-export function showDays(daysBackToShow: number|string, replaceState: boolean): void {
-    const id: string = daysBackToShow.toString();
-    _showDaysBack = daysBackToShow;
-
-    const item = ims.typedElement("show_days_" + id, HTMLLIElement);
-
-    // Get title from selected item
-    const selection = item.getElementsByClassName("name")[0]!.textContent;
-
-    // Update menu title to reflect selected item
-    el.showDays.getElementsByClassName("selection")[0]!.textContent = selection
-
-    if (daysBackToShow === "all") {
-        _showModifiedAfter = null;
-    } else {
-        _showModifiedAfter = ims.startOfDay(Number(daysBackToShow));
-    }
-
-    if (replaceState) {
-        replaceWindowState();
-    }
-
-    incidentsTable!.draw();
-}
 
 //
 // Show type button handling
@@ -857,9 +811,6 @@ function replaceWindowState(): void {
     }
     if (_showState != null && _showState !== defaultState) {
         newParams.push(["state", _showState]);
-    }
-    if (_showDaysBack != null && _showDaysBack !== defaultDaysBack) {
-        newParams.push(["days", _showDaysBack.toString()]);
     }
     if (_showRows != null && _showRows !== defaultRows) {
         newParams.push(["rows", _showRows]);

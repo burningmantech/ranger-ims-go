@@ -650,6 +650,13 @@ kbd {
   overflow-y: auto;
 }
 
+/* Scroll only the body, keeping the header and footer (and its buttons) in
+   view however long the body gets. */
+.ims-modal-scroll-body > .modal-content > .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
 @media (min-width: 576px) {
   .ims-modal {
     --bs-modal-margin: 1.75rem;

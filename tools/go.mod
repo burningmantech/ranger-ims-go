@@ -1,6 +1,6 @@
 module github.com/burningmantech/ranger-ims-go/tools
 
-go 1.27.4
+go 1.27.5
 
 tool (
 	github.com/a-h/templ/cmd/templ
@@ -46,16 +46,15 @@ require (
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
-	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/lmittmann/tint v1.2.1 // indirect
-	github.com/mackerelio/go-osstat v0.2.8 // indirect
+	github.com/mackerelio/go-osstat v0.2.9 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/microsoft/TypeScript/tsc v0.0.0-20261205001300-7141cc0b494f // indirect
+	github.com/microsoft/TypeScript/tsc v0.0.0-20261209172125-1a0e49f602d9 // indirect
 	github.com/natefinch/atomic v1.0.1 // indirect
 	github.com/ncruces/go-sqlite3 v0.38.2 // indirect
-	github.com/ncruces/go-sqlite3-wasm/v6 v6.7.35401 // indirect
+	github.com/ncruces/go-sqlite3-wasm/v6 v6.8.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/pelletier/go-toml v1.9.5 // indirect
 	github.com/riza-io/grpc-go v0.2.0 // indirect
@@ -71,7 +70,7 @@ require (
 	github.com/sqlc-dev/oliphant v0.2.1 // indirect
 	github.com/sqlc-dev/sqlc v1.31.2-0.20261201041856-5daa2dbd6d2b // indirect
 	github.com/sqlc-dev/teesql v1.2.0 // indirect
-	github.com/sqlc-dev/zetajones v0.2.0 // indirect
+	github.com/sqlc-dev/zetajones v0.3.0 // indirect
 	github.com/stretchr/objx v0.5.3 // indirect
 	github.com/suzuki-shunsuke/cobra-util v0.0.6 // indirect
 	github.com/suzuki-shunsuke/ghtkn-go-sdk v0.6.2 // indirect
@@ -83,21 +82,21 @@ require (
 	github.com/suzuki-shunsuke/slog-util v0.3.2 // indirect
 	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/zalando/go-keyring v0.2.8 // indirect
-	github.com/zeebo/xxh3 v1.1.0 // indirect
+	github.com/zeebo/xxh3 v1.2.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/telemetry v0.0.0-20261202151440-a64a06f94404 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/telemetry v0.0.0-20261209163622-71384a4e5764 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490 // indirect
 	golang.org/x/vuln v1.10.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/grpc v1.87.0-dev // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect

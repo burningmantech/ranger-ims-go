@@ -222,6 +222,7 @@ func TestGetIncidentAttachmentHeaders(t *testing.T) {
 	}
 	require.NotEmpty(t, originalName)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	path := apisAlice.serverURL.JoinPath("/ims/api/events", eventName, "incidents", conv.FormatInt(num), "attachments", conv.FormatInt(reID))
 
 	// By default, the file opens in the browser.
@@ -365,6 +366,7 @@ func TestAttachToIncidentWithMalformedBodyIs400(t *testing.T) {
 	eventName := newEventWithWriter(t, apisAdmin)
 	num := apisAlice.newIncidentSuccess(ctx, sampleIncident1(eventName))
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	path := srv.url.JoinPath(
 		"/ims/api/events", eventName, "incidents", conv.FormatInt(num), "attachments",
 	).String()
@@ -385,6 +387,7 @@ func TestAttachToFieldReportWithMalformedBodyIs400(t *testing.T) {
 	eventName := newEventWithWriter(t, apisAdmin)
 	num := apisAlice.newFieldReportSuccess(ctx, sampleFieldReport1(eventName))
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	path := srv.url.JoinPath(
 		"/ims/api/events", eventName, "field_reports", conv.FormatInt(num), "attachments",
 	).String()
@@ -404,6 +407,7 @@ func TestAttachToVisitWithMalformedBodyIs400(t *testing.T) {
 	eventName := newEventWithWriter(t, apisAdmin)
 	num := apisAlice.newVisitSuccess(ctx, sampleVisit1(eventName))
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	path := srv.url.JoinPath(
 		"/ims/api/events", eventName, "visits", conv.FormatInt(num), "attachments",
 	).String()
@@ -424,6 +428,7 @@ func TestIncidentAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 
 	eventName := newEventWithWriter(t, apisAdmin)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badIncident := srv.url.JoinPath(
 		"/ims/api/events", eventName, "incidents", "not-a-number", "attachments", "1",
 	).String()
@@ -431,6 +436,7 @@ func TestIncidentAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 	require.NoError(t, resp.Body.Close())
 	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badAttachment := srv.url.JoinPath(
 		"/ims/api/events", eventName, "incidents", "1", "attachments", "not-a-number",
 	).String()
@@ -438,6 +444,7 @@ func TestIncidentAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 	require.NoError(t, resp.Body.Close())
 	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badUpload := srv.url.JoinPath(
 		"/ims/api/events", eventName, "incidents", "not-a-number", "attachments",
 	).String()
@@ -456,6 +463,7 @@ func TestFieldReportAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 
 	eventName := newEventWithWriter(t, apisAdmin)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badFieldReport := srv.url.JoinPath(
 		"/ims/api/events", eventName, "field_reports", "not-a-number", "attachments", "1",
 	).String()
@@ -463,6 +471,7 @@ func TestFieldReportAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 	require.NoError(t, resp.Body.Close())
 	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badAttachment := srv.url.JoinPath(
 		"/ims/api/events", eventName, "field_reports", "1", "attachments", "not-a-number",
 	).String()
@@ -470,6 +479,7 @@ func TestFieldReportAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 	require.NoError(t, resp.Body.Close())
 	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badUpload := srv.url.JoinPath(
 		"/ims/api/events", eventName, "field_reports", "not-a-number", "attachments",
 	).String()
@@ -488,6 +498,7 @@ func TestVisitAttachmentWithUnparseableNumbersIs400(t *testing.T) {
 
 	eventName := newEventWithWriter(t, apisAdmin)
 
+	// #nosec: G125 // Path traversal unimportant, since this is a test
 	badVisit := srv.url.JoinPath(
 		"/ims/api/events", eventName, "visits", "not-a-number", "attachments", "1",
 	).String()

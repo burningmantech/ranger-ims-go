@@ -38,13 +38,6 @@ type HTTPError struct {
 	ExpectedError bool
 }
 
-func (e *HTTPError) Error() string {
-	return fmt.Sprintf(
-		"HTTP %v: ResponseMessage:'%v', InternalError:'%v'",
-		e.Code, e.ResponseMessage, e.InternalErr,
-	)
-}
-
 func New(code int, message string, internalErr error) *HTTPError {
 	if internalErr == nil {
 		internalErr = errors.New(message)
@@ -55,6 +48,13 @@ func New(code int, message string, internalErr error) *HTTPError {
 		InternalErr:     internalErr,
 		ExpectedError:   false,
 	}
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf(
+		"HTTP %v: ResponseMessage:'%v', InternalError:'%v'",
+		e.Code, e.ResponseMessage, e.InternalErr,
+	)
 }
 
 // InternalServerError returns an http.StatusInternalServerError HTTPError.

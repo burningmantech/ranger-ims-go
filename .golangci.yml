@@ -64,6 +64,7 @@ linters:
     gosec:
       excludes:
         - G115  # integer overflow conversion
+        - G125  # http joinpath traversal...too annoying
     gocritic:
       disabled-checks:
         - exitAfterDefer

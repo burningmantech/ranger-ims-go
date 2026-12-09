@@ -70,6 +70,7 @@ func TestTemplEndpoints(t *testing.T) {
 	serverURL, err := url.Parse(s.URL)
 	require.NoError(t, err)
 	for _, endpoint := range templEndpoints {
+		// #nosec: G125 // Path traversal unimportant, since this is a test
 		httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, serverURL.JoinPath(endpoint).String(), nil)
 		require.NoError(t, err)
 		// #nosec G704 // SSRF via taint analysis. This test controls the URLs.

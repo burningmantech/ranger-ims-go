@@ -28,7 +28,7 @@ require (
 	github.com/cubicdaiya/gonp v1.0.4 // indirect
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
-	github.com/expr-lang/expr v1.18.1 // indirect
+	github.com/expr-lang/expr v1.18.2 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fatih/structtag v1.2.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
@@ -51,9 +51,9 @@ require (
 	github.com/mackerelio/go-osstat v0.2.9 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/microsoft/TypeScript/tsc v0.0.0-20261209172125-1a0e49f602d9 // indirect
+	github.com/microsoft/TypeScript/tsc v0.0.0-20261209231953-c567069899ac // indirect
 	github.com/natefinch/atomic v1.0.1 // indirect
-	github.com/ncruces/go-sqlite3 v0.38.2 // indirect
+	github.com/ncruces/go-sqlite3 v0.39.0 // indirect
 	github.com/ncruces/go-sqlite3-wasm/v6 v6.8.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/pelletier/go-toml v1.9.5 // indirect
@@ -68,7 +68,7 @@ require (
 	github.com/sqlc-dev/marino v0.4.0 // indirect
 	github.com/sqlc-dev/meyer v0.1.3 // indirect
 	github.com/sqlc-dev/oliphant v0.2.1 // indirect
-	github.com/sqlc-dev/sqlc v1.31.2-0.20261201041856-5daa2dbd6d2b // indirect
+	github.com/sqlc-dev/sqlc v1.31.2-0.20261209144432-2f3020603c46 // indirect
 	github.com/sqlc-dev/teesql v1.2.0 // indirect
 	github.com/sqlc-dev/zetajones v0.3.0 // indirect
 	github.com/stretchr/objx v0.5.3 // indirect
@@ -84,7 +84,7 @@ require (
 	github.com/zalando/go-keyring v0.2.8 // indirect
 	github.com/zeebo/xxh3 v1.2.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf // indirect
+	golang.org/x/exp v0.0.0-20261210151726-b1bff2ab1152 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
@@ -93,8 +93,8 @@ require (
 	golang.org/x/telemetry v0.0.0-20261209163622-71384a4e5764 // indirect
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
-	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490 // indirect
-	golang.org/x/vuln v1.10.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
+	golang.org/x/vuln v1.11.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/grpc v1.87.0-dev // indirect

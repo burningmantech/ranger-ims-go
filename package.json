@@ -13,7 +13,7 @@
     "typecheck": "go tool -modfile=tools/go.mod tsc -p web/typescripttest --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "happy-dom": "^21.0.4",
     "vitest": "^5.1.2"

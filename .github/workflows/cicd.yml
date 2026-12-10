@@ -48,6 +48,7 @@ jobs:
             *.githubusercontent.com:443
             *.go.dev:443
             *.golang.org:443
+            cdn.alpinelinux.org:443
             cdn.datatables.net:443
             cdn.jsdelivr.net:443
             dl.google.com:443
@@ -57,6 +58,7 @@ jobs:
             golang.org:443
             pypi.org:443
             storage.googleapis.com:443
+            tuf-repo-cdn.sigstore.dev:443
 
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

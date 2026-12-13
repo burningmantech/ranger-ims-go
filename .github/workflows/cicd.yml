@@ -18,6 +18,33 @@ defaults:
 
 
 env:
+  # Network egress allowlist, shared by the Harden Runner steps of the build and test jobs.
+  # The deploy jobs hold AWS credentials, so they keep their own, tighter lists.
+  ALLOWED_ENDPOINTS: >
+    *.alpinelinux.org:443
+    *.astral.sh:443
+    *.blob.core.windows.net:443
+    *.codecov.io:443
+    *.docker.com:443
+    *.docker.io:443
+    *.github.com:443
+    *.githubusercontent.com:443
+    *.go.dev:443
+    *.golang.org:443
+    *.sentry.io:443
+    cdn.datatables.net:443
+    cdn.jsdelivr.net:443
+    dl.google.com:443
+    docker-images-prod.s3.dualstack.*.amazonaws.com:443
+    files.pythonhosted.org:443
+    github.com:443
+    go.dev:443
+    golang.org:443
+    keybase.io:443
+    pypi.org:443
+    registry.npmjs.org:443
+    storage.googleapis.com:443
+    tuf-repo-cdn.sigstore.dev:443
   AWS_DEPLOY_ROLE: "arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ranger-gha-deploy"
   AWS_ECR_IMAGE_NAME: "/rangers/ranger-ims-go"
   AWS_ECS_CLUSTER: rangers
@@ -42,23 +69,7 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
-          allowed-endpoints: >
-            *.astral.sh:443
-            *.github.com:443
-            *.githubusercontent.com:443
-            *.go.dev:443
-            *.golang.org:443
-            *.alpinelinux.org:443
-            cdn.datatables.net:443
-            cdn.jsdelivr.net:443
-            dl.google.com:443
-            files.pythonhosted.org:443
-            github.com:443
-            go.dev:443
-            golang.org:443
-            pypi.org:443
-            storage.googleapis.com:443
-            tuf-repo-cdn.sigstore.dev:443
+          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
 
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,22 +110,7 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
-          allowed-endpoints: >
-            *.codecov.io:443
-            *.docker.com:443
-            *.docker.io:443
-            *.github.com:443
-            *.githubusercontent.com:443
-            *.golang.org:443
-            *.sentry.io:443
-            cdn.datatables.net:443
-            cdn.jsdelivr.net:443
-            dl.google.com:443
-            github.com:443
-            go.dev:443
-            golang.org:443
-            keybase.io:443
-            storage.googleapis.com:443
+          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
 
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -163,21 +159,7 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
-          allowed-endpoints: >
-            *.codecov.io:443
-            *.github.com:443
-            *.githubusercontent.com:443
-            *.golang.org:443
-            *.sentry.io:443
-            cdn.datatables.net:443
-            cdn.jsdelivr.net:443
-            dl.google.com:443
-            github.com:443
-            go.dev:443
-            golang.org:443
-            keybase.io:443
-            registry.npmjs.org:443
-            storage.googleapis.com:443
+          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
 
 
       - name: Checkout source code
@@ -242,20 +224,7 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
-          allowed-endpoints: >
-            *.actions.githubusercontent.com:443
-            *.alpinelinux.org:443
-            *.blob.core.windows.net:443
-            *.docker.com:443
-            *.docker.io:443
-            *.githubusercontent.com:443
-            *.golang.org:443
-            cdn.datatables.net:443
-            cdn.jsdelivr.net:443
-            docker-images-prod.s3.dualstack.*.amazonaws.com:443
-            github.com:443
-            storage.googleapis.com:443
-            tuf-repo-cdn.sigstore.dev:443
+          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
 
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -308,17 +277,7 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
-          allowed-endpoints: >
-            *.docker.com:443
-            *.docker.io:443
-            *.golang.org:443
-            cdn.datatables.net:443
-            cdn.jsdelivr.net:443
-            *.alpinelinux.org:443
-            docker-images-prod.s3.dualstack.*.amazonaws.com:443
-            github.com:443
-            storage.googleapis.com:443
-            tuf-repo-cdn.sigstore.dev
+          allowed-endpoints: ${{ env.ALLOWED_ENDPOINTS }}
 
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

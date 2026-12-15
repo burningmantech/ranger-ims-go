@@ -57,18 +57,6 @@ func AddToMux(mux *http.ServeMux, cfg *conf.IMSConfig) *http.ServeMux {
 	deployment := string(cfg.Core.Deployment)
 	csp := contentSecurityPolicy(template.ImportMapHash(versionRef))
 	timeZone := cfg.Core.TimeZone
-	mux.Handle("GET /ims/static/ext/",
-		Adapt(
-			http.StripPrefix("/ims/", http.FileServerFS(StaticFS)).ServeHTTP,
-			CacheControl(cfg.Core.CacheControlLong),
-		),
-	)
-	mux.Handle("GET /ims/static/logos/",
-		Adapt(
-			http.StripPrefix("/ims/", http.FileServerFS(StaticFS)).ServeHTTP,
-			CacheControl(cfg.Core.CacheControlLong),
-		),
-	)
 	mux.Handle("GET /ims/static/",
 		Adapt(
 			http.StripPrefix("/ims/", http.FileServerFS(StaticFS)).ServeHTTP,

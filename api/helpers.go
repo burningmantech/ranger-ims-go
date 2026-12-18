@@ -20,6 +20,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -260,13 +261,14 @@ func getEvent(req *http.Request, eventName string, imsDBQ *store.DBQ) (imsdb.Eve
 }
 
 func mustWriteJSON(w http.ResponseWriter, req *http.Request, resp any) (success bool) {
-	// Encode marshals into a pooled buffer, then writes it. json.Marshal would
-	// copy the whole response out of that buffer first, which for the lists
-	// is a lot to throw away. A marshaling error still writes nothing.
+	// MarshalWrite streams to w in chunks, where v1's Encoder builds the whole
+	// body in one buffer first, which for the lists is several MiB per request.
+	// The v1 options keep the output the same as before (e.g. nil slices as null).
+	// A marshaling error partway through a large body can leave part of it written.
 	w.Header().Set("Content-Type", "application/json")
-	err := json.NewEncoder(w).Encode(resp)
+	err := jsonv2.MarshalWrite(w, resp, json.DefaultOptionsV1())
 	if err != nil {
-		herr.InternalServerError("Failed to write JSON", err).From("[Encode]").WriteResponse(w)
+		herr.InternalServerError("Failed to write JSON", err).From("[MarshalWrite]").WriteResponse(w)
 		return false
 	}
 	return true

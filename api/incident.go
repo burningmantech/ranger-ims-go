@@ -82,9 +82,13 @@ func (action GetIncidents) getIncidents(req *http.Request) (imsjson.IncidentList
 	// those results concurrently.
 	group, groupCtx := errgroup.WithContext(req.Context())
 
+	// A search looks through every entry's text. Without one, the list needs
+	// only when each Incident's last entry came, and the text of the entry
+	// that stands in for a missing summary.
 	entriesByIncident := make(map[int32][]imsdb.ReportEntry)
+	lastEntryCreated := make(map[int32]float64)
+	summaryText := make(map[int32]string)
 	if filter.match != nil {
-		// A search looks through every entry's text.
 		group.Go(func() error {
 			reportEntries, err := action.imsDBQ.Incidents_ReportEntries(
 				groupCtx,
@@ -107,33 +111,55 @@ func (action GetIncidents) getIncidents(req *http.Request) (imsjson.IncidentList
 		})
 	} else {
 		group.Go(func() error {
-			return action.fetchListEntries(groupCtx, event.ID, entriesByIncident)
+			rows, err := action.imsDBQ.Incidents_EntryInfo(groupCtx, action.imsDBQ, event.ID)
+			if err != nil {
+				return herr.InternalServerError("Failed to fetch Incident Report Entries", err).From("[Incidents_EntryInfo]")
+			}
+			for _, row := range rows {
+				lastEntryCreated[row.IncidentNumber] = row.LastEntryCreated
+			}
+			return nil
+		})
+		group.Go(func() error {
+			rows, err := action.imsDBQ.Incidents_SummaryEntries(groupCtx, action.imsDBQ, event.ID)
+			if err != nil {
+				return herr.InternalServerError("Failed to fetch Incident Report Entries", err).From("[Incidents_SummaryEntries]")
+			}
+			for _, row := range rows {
+				summaryText[row.Number] = row.Text
+			}
+			return nil
 		})
 	}
 
-	rangersByIncident := make(map[int32][]imsdb.IncidentRanger)
+	var rangersByIncident map[int32][]imsjson.IncidentRanger
 	group.Go(func() error {
-		rangersRows, err := action.imsDBQ.Incidents_Rangers(groupCtx, action.imsDBQ, event.ID)
+		rows, err := action.imsDBQ.Incidents_Rangers(groupCtx, action.imsDBQ, event.ID)
 		if err != nil {
 			return herr.InternalServerError("Failed to fetch rangers", err).From("[Incidents_Rangers]")
 		}
-		for _, row := range rangersRows {
-			rangersByIncident[row.IncidentRanger.IncidentNumber] = append(rangersByIncident[row.IncidentRanger.IncidentNumber], row.IncidentRanger)
-		}
+		rangersByIncident = groupRuns(rows,
+			func(row imsdb.Incidents_RangersRow) int32 { return row.IncidentRanger.IncidentNumber },
+			func(row imsdb.Incidents_RangersRow) imsjson.IncidentRanger {
+				return incidentRangerJSON(row.IncidentRanger)
+			},
+		)
 		return nil
 	})
 
-	visitRangersByIncident := make(map[int32][]imsdb.VisitRanger)
+	var visitRangersByIncident map[int32][]imsjson.IncidentVisitRanger
 	if eventPermissions&authz.EventReadVisits != 0 {
 		group.Go(func() error {
 			rows, err := action.imsDBQ.Incidents_VisitRangers(groupCtx, action.imsDBQ, event.ID)
 			if err != nil {
 				return herr.InternalServerError("Failed to fetch Visit Rangers", err).From("[Incidents_VisitRangers]")
 			}
-			for _, row := range rows {
-				number := row.IncidentNumber.Int32
-				visitRangersByIncident[number] = append(visitRangersByIncident[number], row.VisitRanger)
-			}
+			visitRangersByIncident = groupRuns(rows,
+				func(row imsdb.Incidents_VisitRangersRow) int32 { return row.IncidentNumber.Int32 },
+				func(row imsdb.Incidents_VisitRangersRow) imsjson.IncidentVisitRanger {
+					return visitRangerJSON(row.VisitRanger)
+				},
+			)
 			return nil
 		})
 	}
@@ -158,17 +184,29 @@ func (action GetIncidents) getIncidents(req *http.Request) (imsjson.IncidentList
 		return resp, herr.AsHTTPError(err)
 	}
 
+	resp = slices.Grow(resp, len(incidentsRows))
 	for _, r := range incidentsRows {
 		// The conversion from IncidentsRow to IncidentRow works because the Incident and Incidents
 		// query row structs currently have the same fields in the same order. If that changes in the
 		// future, this won't compile, and we may need to duplicate the readExtraIncidentRowFields
 		// function.
 		incidentRow := imsdb.IncidentRow(r)
-		entries := entriesByIncident[r.Incident.Number]
-		sortEntries(entries)
+		inc := r.Incident
+		var entries []imsdb.ReportEntry
+		var modified time.Time
+		var summary string
+		if filter.match != nil {
+			entries = entriesByIncident[inc.Number]
+			sortEntries(entries)
+			modified = lastModified(inc.Created, entries)
+			summary = listSummary(inc.Summary.String, entries)
+		} else {
+			modified = conv.FloatToTime(max(inc.Created, lastEntryCreated[inc.Number]))
+			summary = cmp.Or(inc.Summary.String, entrySummary(summaryText[inc.Number]))
+		}
 
-		item, errHTTP := incidentToListItem(incidentRow, rangersByIncident[r.Incident.Number],
-			visitRangersByIncident[r.Incident.Number], entries, event)
+		item, errHTTP := incidentToListItem(incidentRow, rangersByIncident[inc.Number],
+			visitRangersByIncident[inc.Number], modified, summary, event)
 		if errHTTP != nil {
 			return resp, errHTTP.From("[incidentToListItem]")
 		}
@@ -179,39 +217,6 @@ func (action GetIncidents) getIncidents(req *http.Request) (imsjson.IncidentList
 	}
 
 	return resp, nil
-}
-
-// fetchListEntries fills entriesByIncident with what incidentToListItem needs
-// of the event's report entries, without the text of most of them. Only the
-// entry that stands in for a missing summary carries its text, so listSummary
-// skips the rest as blank.
-func (action GetIncidents) fetchListEntries(ctx context.Context, eventID int32, entriesByIncident map[int32][]imsdb.ReportEntry) error {
-	headers, err := action.imsDBQ.Incidents_EntryHeaders(ctx, action.imsDBQ, eventID)
-	if err != nil {
-		return herr.InternalServerError("Failed to fetch Incident Report Entries", err).From("[Incidents_EntryHeaders]")
-	}
-	summaries, err := action.imsDBQ.Incidents_SummaryEntries(ctx, action.imsDBQ, eventID)
-	if err != nil {
-		return herr.InternalServerError("Failed to fetch Incident Report Entries", err).From("[Incidents_SummaryEntries]")
-	}
-	summaryText := make(map[int32]string, len(summaries))
-	for _, row := range summaries {
-		summaryText[row.ID] = row.Text
-	}
-	for _, row := range headers {
-		entriesByIncident[row.IncidentNumber] = append(entriesByIncident[row.IncidentNumber], imsdb.ReportEntry{
-			ID:                       row.ID,
-			Author:                   "",
-			Text:                     summaryText[row.ID],
-			Created:                  row.Created,
-			Generated:                false,
-			Stricken:                 false,
-			AttachedFile:             sql.NullString{},
-			AttachedFileOriginalName: sql.NullString{},
-			AttachedFileMediaType:    sql.NullString{},
-		})
-	}
-	return nil
 }
 
 func (action GetIncidents) getIncidentListItem(
@@ -230,11 +235,11 @@ func (action GetIncidents) getIncidentListItem(
 	if err != nil {
 		return imsjson.IncidentListItem{}, herr.InternalServerError("Failed to fetch rangers", err).From("[Incident_Rangers]")
 	}
-	rangers := make([]imsdb.IncidentRanger, len(rangersRows))
+	rangers := make([]imsjson.IncidentRanger, len(rangersRows))
 	for i, row := range rangersRows {
-		rangers[i] = row.IncidentRanger
+		rangers[i] = incidentRangerJSON(row.IncidentRanger)
 	}
-	var visitRangers []imsdb.VisitRanger
+	var visitRangers []imsjson.IncidentVisitRanger
 	if eventPermissions&authz.EventReadVisits != 0 {
 		visitRangersRows, err := action.imsDBQ.Incident_VisitRangers(ctx, action.imsDBQ, imsdb.Incident_VisitRangersParams{
 			Event:          event.ID,
@@ -243,39 +248,48 @@ func (action GetIncidents) getIncidentListItem(
 		if err != nil {
 			return imsjson.IncidentListItem{}, herr.InternalServerError("Failed to fetch Visit Rangers", err).From("[Incident_VisitRangers]")
 		}
-		for _, row := range visitRangersRows {
-			visitRangers = append(visitRangers, row.VisitRanger)
+		visitRangers = make([]imsjson.IncidentVisitRanger, len(visitRangersRows))
+		for i, row := range visitRangersRows {
+			visitRangers[i] = visitRangerJSON(row.VisitRanger)
 		}
 	}
 	sortEntries(entries)
-	return incidentToListItem(storedRow, rangers, visitRangers, entries, event)
+	return incidentToListItem(storedRow, rangers, visitRangers,
+		lastModified(storedRow.Incident.Created, entries), listSummary(storedRow.Incident.Summary.String, entries), event)
 }
 
-// incidentToListItem slims an Incident down for the Incidents list. The
-// entries must be sorted.
-func incidentToListItem(storedRow imsdb.IncidentRow, incidentRangers []imsdb.IncidentRanger,
-	visitRangers []imsdb.VisitRanger, entries []imsdb.ReportEntry, event imsdb.Event,
+func incidentRangerJSON(ir imsdb.IncidentRanger) imsjson.IncidentRanger {
+	return imsjson.IncidentRanger{
+		Handle: ir.RangerHandle,
+		Role:   conv.SqlToString(ir.Role),
+	}
+}
+
+func visitRangerJSON(vr imsdb.VisitRanger) imsjson.IncidentVisitRanger {
+	return imsjson.IncidentVisitRanger{
+		Handle: vr.RangerHandle,
+		Role:   conv.SqlToString(vr.Role),
+		Visit:  vr.VisitNumber,
+	}
+}
+
+// incidentToListItem slims an Incident down for the Incidents list. It sorts
+// visitRangers in place.
+func incidentToListItem(storedRow imsdb.IncidentRow, rangers []imsjson.IncidentRanger,
+	visitRangers []imsjson.IncidentVisitRanger, lastModified time.Time, summary string, event imsdb.Event,
 ) (imsjson.IncidentListItem, *herr.HTTPError) {
 	incidentTypeIDs, fieldReportNumbers, visitNumbers, err := readExtraIncidentRowFields(storedRow)
 	if err != nil {
 		return imsjson.IncidentListItem{}, herr.InternalServerError("Failed to fetch Incident details", err).From("[readExtraIncidentRowFields]")
 	}
-	rangersJSON := make([]imsjson.IncidentRanger, len(incidentRangers))
-	for i, ir := range incidentRangers {
-		rangersJSON[i] = imsjson.IncidentRanger{
-			Handle: ir.RangerHandle,
-			Role:   conv.SqlToString(ir.Role),
-		}
+	// The list sends empty arrays, not nulls.
+	if rangers == nil {
+		rangers = []imsjson.IncidentRanger{}
 	}
-	visitRangersJSON := make([]imsjson.IncidentVisitRanger, len(visitRangers))
-	for i, vr := range visitRangers {
-		visitRangersJSON[i] = imsjson.IncidentVisitRanger{
-			Handle: vr.RangerHandle,
-			Role:   conv.SqlToString(vr.Role),
-			Visit:  vr.VisitNumber,
-		}
+	if visitRangers == nil {
+		visitRangers = []imsjson.IncidentVisitRanger{}
 	}
-	slices.SortFunc(visitRangersJSON, func(a, b imsjson.IncidentVisitRanger) int {
+	slices.SortFunc(visitRangers, func(a, b imsjson.IncidentVisitRanger) int {
 		return cmp.Or(cmp.Compare(a.Handle, b.Handle), cmp.Compare(a.Visit, b.Visit))
 	})
 	inc := storedRow.Incident
@@ -284,12 +298,12 @@ func incidentToListItem(storedRow imsdb.IncidentRow, incidentRangers []imsdb.Inc
 		EventID:      event.ID,
 		Number:       inc.Number,
 		Created:      conv.FloatToTime(inc.Created),
-		LastModified: lastModified(inc.Created, entries),
+		LastModified: lastModified,
 		State:        string(inc.State),
 		Started:      conv.FloatToTime(inc.Started),
 		Closed:       conv.NullFloatToTime(inc.Closed),
 		Priority:     inc.Priority,
-		Summary:      listSummary(inc.Summary.String, entries),
+		Summary:      summary,
 		Location: imsjson.Location{
 			Name:        conv.SqlToString(inc.LocationName),
 			Address:     conv.SqlToString(inc.LocationAddress),
@@ -299,8 +313,8 @@ func incidentToListItem(storedRow imsdb.IncidentRow, incidentRangers []imsdb.Inc
 		IncidentTypeIDs: incidentTypeIDs,
 		FieldReports:    fieldReportNumbers,
 		Visits:          visitNumbers,
-		Rangers:         rangersJSON,
-		VisitRangers:    visitRangersJSON,
+		Rangers:         rangers,
+		VisitRangers:    visitRangers,
 	}, nil
 }
 

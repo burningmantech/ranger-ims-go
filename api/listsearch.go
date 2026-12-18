@@ -203,10 +203,19 @@ func listSummary(summary string, entries []imsdb.ReportEntry) string {
 		if e.Generated {
 			continue
 		}
-		for line := range strings.Lines(e.Text) {
-			if line = strings.TrimRight(line, "\r\n"); line != "" {
-				return searchSnippet(line, 0)
-			}
+		if s := entrySummary(e.Text); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// entrySummary is the excerpt listSummary takes from an entry's text: its
+// first nonblank line.
+func entrySummary(text string) string {
+	for line := range strings.Lines(text) {
+		if line = strings.TrimRight(line, "\r\n"); line != "" {
+			return searchSnippet(line, 0)
 		}
 	}
 	return ""
@@ -219,4 +228,22 @@ func lastModified(created float64, entries []imsdb.ReportEntry) time.Time {
 		latest = max(latest, e.Created)
 	}
 	return conv.FloatToTime(latest)
+}
+
+// groupRuns converts rows that are sorted by key, and maps each key to its
+// run of them. The runs share one backing array, where appending to a slice
+// per key would allocate several times for each. Each run's capacity ends
+// with it, so that appending to one can't overwrite the next.
+func groupRuns[R, T any](rows []R, key func(R) int32, convert func(R) T) map[int32][]T {
+	all := make([]T, len(rows))
+	runs := make(map[int32][]T)
+	start := 0
+	for i, row := range rows {
+		all[i] = convert(row)
+		if i == len(rows)-1 || key(rows[i+1]) != key(row) {
+			runs[key(row)] = all[start : i+1 : i+1]
+			start = i + 1
+		}
+	}
+	return runs
 }

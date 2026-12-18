@@ -241,7 +241,9 @@ select
 from
     INCIDENT__RANGER ir
 where
-    ir.EVENT = ?;
+    ir.EVENT = ?
+order by
+    ir.INCIDENT_NUMBER, ir.RANGER_HANDLE;
 
 -- name: Incident_Rangers :many
 select
@@ -296,39 +298,49 @@ where
     and ire.INCIDENT_NUMBER = ?
 ;
 
--- The *_EntryHeaders queries return what an event-wide list needs from each
--- report entry, which is everything but its text. Sending every entry's text
--- in the event is otherwise most of a list request's cost, when all a list
--- shows of it is the one entry that stands in for a missing summary, which the
--- *_SummaryEntries queries fetch.
+-- The *_EntryInfo queries return what an event-wide list needs from a
+-- record's report entries, one row per record that has any. Fetching every
+-- entry in the event, let alone its text, is otherwise most of a list
+-- request's cost, when all a list shows of the text is the one entry that
+-- stands in for a missing summary, which the *_SummaryEntries queries fetch.
 
--- name: Incidents_EntryHeaders :many
-select ire.INCIDENT_NUMBER, re.ID, re.CREATED
+-- name: Incidents_EntryInfo :many
+select ire.INCIDENT_NUMBER, cast(max(re.CREATED) as double) as LAST_ENTRY_CREATED
 from INCIDENT__REPORT_ENTRY ire
     join REPORT_ENTRY re
         on re.ID = ire.REPORT_ENTRY
-where ire.EVENT = ?;
+where ire.EVENT = ?
+group by ire.INCIDENT_NUMBER;
 
 -- For each Incident with no summary, its first non-system entry with a
 -- nonblank line, i.e. what listSummary in api/listsearch.go would pick.
+--
+-- This numbers the entries in one pass rather than picking each Incident's
+-- first entry with an ORDER BY ... LIMIT 1 subquery. Once InnoDB's statistics
+-- are accurate, MariaDB runs that subquery as a scan of all of REPORT_ENTRY
+-- for every Incident, which takes many seconds for a full event.
 -- name: Incidents_SummaryEntries :many
-select i.NUMBER, re.ID, re.TEXT
-from INCIDENT i
-    join REPORT_ENTRY re
-        on re.ID = (
-            select re2.ID
-            from INCIDENT__REPORT_ENTRY ire
-                join REPORT_ENTRY re2
-                    on re2.ID = ire.REPORT_ENTRY
-            where ire.EVENT = i.EVENT
+select f.NUMBER, f.TEXT
+from (
+    select
+        ire.INCIDENT_NUMBER as NUMBER,
+        re.TEXT,
+        row_number() over (
+            partition by ire.INCIDENT_NUMBER
+            order by re.CREATED, re.ID
+        ) as POSITION
+    from INCIDENT i
+        join INCIDENT__REPORT_ENTRY ire
+            on ire.EVENT = i.EVENT
                 and ire.INCIDENT_NUMBER = i.NUMBER
-                and not re2.GENERATED
-                and re2.TEXT regexp '[^\\r\\n]'
-            order by re2.CREATED, re2.ID
-            limit 1
-        )
-where i.EVENT = ?
-    and coalesce(i.SUMMARY, '') = '';
+        join REPORT_ENTRY re
+            on re.ID = ire.REPORT_ENTRY
+    where i.EVENT = ?
+        and coalesce(i.SUMMARY, '') = ''
+        and not re.GENERATED
+        and re.TEXT regexp '[^\\r\\n]'
+) f
+where f.POSITION = 1;
 
 -- name: IncidentTypes :many
 select sqlc.embed(it)
@@ -363,33 +375,59 @@ where
     and re.GENERATED <= ?
 ;
 
--- See Incidents_EntryHeaders.
--- name: FieldReports_EntryHeaders :many
-select frre.FIELD_REPORT_NUMBER, re.ID, re.AUTHOR, re.CREATED
+-- See Incidents_EntryInfo. FIRST_AUTHOR is the author of the earliest entry.
+-- name: FieldReports_EntryInfo :many
+select
+    frre.FIELD_REPORT_NUMBER,
+    cast(max(re.CREATED) as double) as LAST_ENTRY_CREATED,
+    (
+        select re2.AUTHOR
+        from FIELD_REPORT__REPORT_ENTRY frre2
+            join REPORT_ENTRY re2
+                on re2.ID = frre2.REPORT_ENTRY
+        where frre2.EVENT = frre.EVENT
+            and frre2.FIELD_REPORT_NUMBER = frre.FIELD_REPORT_NUMBER
+        order by re2.CREATED, re2.ID
+        limit 1
+    ) as FIRST_AUTHOR
 from FIELD_REPORT__REPORT_ENTRY frre
     join REPORT_ENTRY re
         on re.ID = frre.REPORT_ENTRY
-where frre.EVENT = ?;
+where frre.EVENT = ?
+group by frre.EVENT, frre.FIELD_REPORT_NUMBER;
+
+-- The Field Reports with an entry by the given author.
+-- name: FieldReports_AuthoredBy :many
+select distinct frre.FIELD_REPORT_NUMBER
+from FIELD_REPORT__REPORT_ENTRY frre
+    join REPORT_ENTRY re
+        on re.ID = frre.REPORT_ENTRY
+where frre.EVENT = ?
+    and re.AUTHOR = ?;
 
 -- See Incidents_SummaryEntries.
 -- name: FieldReports_SummaryEntries :many
-select fr.NUMBER, re.ID, re.TEXT
-from FIELD_REPORT fr
-    join REPORT_ENTRY re
-        on re.ID = (
-            select re2.ID
-            from FIELD_REPORT__REPORT_ENTRY frre
-                join REPORT_ENTRY re2
-                    on re2.ID = frre.REPORT_ENTRY
-            where frre.EVENT = fr.EVENT
+select f.NUMBER, f.TEXT
+from (
+    select
+        frre.FIELD_REPORT_NUMBER as NUMBER,
+        re.TEXT,
+        row_number() over (
+            partition by frre.FIELD_REPORT_NUMBER
+            order by re.CREATED, re.ID
+        ) as POSITION
+    from FIELD_REPORT fr
+        join FIELD_REPORT__REPORT_ENTRY frre
+            on frre.EVENT = fr.EVENT
                 and frre.FIELD_REPORT_NUMBER = fr.NUMBER
-                and not re2.GENERATED
-                and re2.TEXT regexp '[^\\r\\n]'
-            order by re2.CREATED, re2.ID
-            limit 1
-        )
-where fr.EVENT = ?
-    and coalesce(fr.SUMMARY, '') = '';
+        join REPORT_ENTRY re
+            on re.ID = frre.REPORT_ENTRY
+    where fr.EVENT = ?
+        and coalesce(fr.SUMMARY, '') = ''
+        and not re.GENERATED
+        and re.TEXT regexp '[^\\r\\n]'
+) f
+where f.POSITION = 1;
 
 -- name: FieldReport_ReportEntries :many
 select
@@ -739,7 +777,9 @@ from
 where
     vr.EVENT = ?
     and v.INCIDENT_NUMBER is not null
-    and v.JUNK = false;
+    and v.JUNK = false
+order by
+    v.INCIDENT_NUMBER;
 
 -- name: Incident_VisitRangers :many
 select
@@ -793,13 +833,14 @@ where
     and sre.VISIT_NUMBER = ?
 ;
 
--- See Incidents_EntryHeaders. The Visits list shows no entry text at all.
--- name: Visits_EntryHeaders :many
-select vre.VISIT_NUMBER, re.CREATED
+-- See Incidents_EntryInfo. The Visits list shows no entry text at all.
+-- name: Visits_EntryInfo :many
+select vre.VISIT_NUMBER, cast(max(re.CREATED) as double) as LAST_ENTRY_CREATED
 from VISIT__REPORT_ENTRY vre
     join REPORT_ENTRY re
         on re.ID = vre.REPORT_ENTRY
-where vre.EVENT = ?;
+where vre.EVENT = ?
+group by vre.VISIT_NUMBER;
 
 -- name: Visits_ReportEntries :many
 select

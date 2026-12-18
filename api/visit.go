@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -78,33 +79,20 @@ func (action GetVisits) getVisits(req *http.Request) (imsjson.VisitListItems, *h
 		if errHTTP != nil {
 			return nil, errHTTP.From("[fetchVisit]")
 		}
-		return append(resp, visitToListItem(storedRow.Visit, entries, event)), nil
+		return append(resp, visitToListItem(storedRow.Visit, lastModified(storedRow.Visit.Created, entries), event)), nil
 	}
 
 	group, groupCtx := errgroup.WithContext(req.Context())
 
-	entriesByVisit := make(map[int32][]imsdb.ReportEntry)
+	// The Visits list shows no entry text, only when the last entry came.
+	lastEntryCreated := make(map[int32]float64)
 	group.Go(func() error {
-		// The Visits list shows no entry text, only when the last entry came.
-		headers, err := action.imsDBQ.Visits_EntryHeaders(groupCtx, action.imsDBQ, event.ID)
+		rows, err := action.imsDBQ.Visits_EntryInfo(groupCtx, action.imsDBQ, event.ID)
 		if err != nil {
-			return herr.InternalServerError("Failed to fetch Visit Report Entries", err).From("[Visits_EntryHeaders]")
+			return herr.InternalServerError("Failed to fetch Visit Report Entries", err).From("[Visits_EntryInfo]")
 		}
-		for _, row := range headers {
-			entriesByVisit[row.VisitNumber] = append(
-				entriesByVisit[row.VisitNumber],
-				imsdb.ReportEntry{
-					ID:                       0,
-					Author:                   "",
-					Text:                     "",
-					Created:                  row.Created,
-					Generated:                false,
-					Stricken:                 false,
-					AttachedFile:             sql.NullString{},
-					AttachedFileOriginalName: sql.NullString{},
-					AttachedFileMediaType:    sql.NullString{},
-				},
-			)
+		for _, row := range rows {
+			lastEntryCreated[row.VisitNumber] = row.LastEntryCreated
 		}
 		return nil
 	})
@@ -123,15 +111,17 @@ func (action GetVisits) getVisits(req *http.Request) (imsjson.VisitListItems, *h
 		return resp, herr.AsHTTPError(err)
 	}
 
+	resp = slices.Grow(resp, len(visitsRows))
 	for _, r := range visitsRows {
-		resp = append(resp, visitToListItem(r.Visit, entriesByVisit[r.Visit.Number], event))
+		modified := conv.FloatToTime(max(r.Visit.Created, lastEntryCreated[r.Visit.Number]))
+		resp = append(resp, visitToListItem(r.Visit, modified, event))
 	}
 
 	return resp, nil
 }
 
 // visitToListItem slims a Visit down for the Visits list.
-func visitToListItem(v imsdb.Visit, entries []imsdb.ReportEntry, event imsdb.Event) imsjson.VisitListItem {
+func visitToListItem(v imsdb.Visit, lastModified time.Time, event imsdb.Event) imsjson.VisitListItem {
 	preferredName := conv.SqlToString(v.GuestPreferredName)
 	var legalName *string
 	if preferredName == nil || *preferredName == "" {
@@ -142,7 +132,7 @@ func visitToListItem(v imsdb.Visit, entries []imsdb.ReportEntry, event imsdb.Eve
 		EventID:            event.ID,
 		Number:             v.Number,
 		Created:            conv.FloatToTime(v.Created),
-		LastModified:       lastModified(v.Created, entries),
+		LastModified:       lastModified,
 		Incident:           conv.SqlToInt32(v.IncidentNumber),
 		Junk:               v.Junk,
 		GuestPreferredName: preferredName,

@@ -260,16 +260,13 @@ func getEvent(req *http.Request, eventName string, imsDBQ *store.DBQ) (imsdb.Eve
 }
 
 func mustWriteJSON(w http.ResponseWriter, req *http.Request, resp any) (success bool) {
-	marshalled, err := json.Marshal(resp)
-	if err != nil {
-		herr.InternalServerError("Failed to marshal JSON", err).From("[Marshal]").WriteResponse(w)
-		return false
-	}
+	// Encode marshals into a pooled buffer, then writes it. json.Marshal would
+	// copy the whole response out of that buffer first, which for the lists
+	// is a lot to throw away. A marshaling error still writes nothing.
 	w.Header().Set("Content-Type", "application/json")
-	// #nosec G705 // XSS via taint analysis
-	_, err = w.Write(marshalled)
+	err := json.NewEncoder(w).Encode(resp)
 	if err != nil {
-		herr.InternalServerError("Failed to write JSON", err).From("[Write]").WriteResponse(w)
+		herr.InternalServerError("Failed to write JSON", err).From("[Encode]").WriteResponse(w)
 		return false
 	}
 	return true

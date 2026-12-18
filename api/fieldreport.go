@@ -17,6 +17,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -70,8 +71,13 @@ func (action GetFieldReports) getFieldReports(req *http.Request) (imsjson.FieldR
 		return resp, errHTTP.From("[parseListFilter]")
 	}
 
+	handle := jwtCtx.Claims.RangerHandle()
+	// Without a number or a search, the list needs only a little of what's
+	// in the entries, so it fetches that instead of the entries themselves.
+	slim := !filter.hasNumber && filter.match == nil
 	var storedFRs []imsdb.FieldReport
 	entriesByFR := make(map[int32][]imsdb.ReportEntry)
+	var info fieldReportListInfo
 	if filter.hasNumber {
 		fr, entries, errHTTP := fetchFieldReport(req.Context(), action.imsDBQ, event.ID, filter.number)
 		if errHTTP != nil {
@@ -80,11 +86,11 @@ func (action GetFieldReports) getFieldReports(req *http.Request) (imsjson.FieldR
 		storedFRs = []imsdb.FieldReport{fr}
 		entriesByFR[fr.Number] = entries
 	} else {
-		if filter.match != nil {
+		if slim {
+			info, errHTTP = action.fetchListInfo(req.Context(), event.ID, limitedAccess, handle)
+		} else {
 			// A search looks through every entry's text.
 			errHTTP = action.fetchAllEntries(req.Context(), event.ID, entriesByFR)
-		} else {
-			errHTTP = action.fetchListEntries(req.Context(), event.ID, entriesByFR)
 		}
 		if errHTTP != nil {
 			return resp, errHTTP.From("[fetchEntries]")
@@ -94,22 +100,40 @@ func (action GetFieldReports) getFieldReports(req *http.Request) (imsjson.FieldR
 		if err != nil {
 			return resp, herr.InternalServerError("Failed to fetch Field Reports", err).From("[FieldReports]")
 		}
-		for _, row := range rows {
-			storedFRs = append(storedFRs, row.FieldReport)
+		storedFRs = make([]imsdb.FieldReport, len(rows))
+		for i, row := range rows {
+			storedFRs[i] = row.FieldReport
 		}
 	}
 
 	resp = make(imsjson.FieldReportListItems, 0, len(storedFRs))
 	for _, fr := range storedFRs {
-		entries := entriesByFR[fr.Number]
-		if limitedAccess && !containsAuthor(entries, jwtCtx.Claims.RangerHandle()) {
+		var entries []imsdb.ReportEntry
+		var readable bool
+		var item imsjson.FieldReportListItem
+		if slim {
+			readable = !limitedAccess || info.authored[fr.Number]
+			entryInfo := info.entryInfo[fr.Number]
+			item = fieldReportToListItem(fr, entryInfo.FirstAuthor,
+				conv.FloatToTime(max(fr.Created, entryInfo.LastEntryCreated)),
+				cmp.Or(fr.Summary.String, entrySummary(info.summaryText[fr.Number])), event)
+		} else {
+			entries = entriesByFR[fr.Number]
+			readable = !limitedAccess || containsAuthor(entries, handle)
+			sortEntries(entries)
+			var author string
+			if len(entries) > 0 {
+				author = entries[0].Author
+			}
+			item = fieldReportToListItem(fr, author, lastModified(fr.Created, entries),
+				listSummary(fr.Summary.String, entries), event)
+		}
+		if !readable {
 			if filter.hasNumber {
 				return resp, herr.Forbidden("The requestor does not have permission to access this particular Field Report", nil)
 			}
 			continue
 		}
-		sortEntries(entries)
-		item := fieldReportToListItem(fr, entries, event)
 		if filter.match != nil && !filter.match(fieldReportSearchText(fr, item, entries)) {
 			continue
 		}
@@ -137,50 +161,64 @@ func (action GetFieldReports) fetchAllEntries(ctx context.Context, eventID int32
 	return nil
 }
 
-// fetchListEntries is fetchAllEntries without the text of most entries; see
-// GetIncidents.fetchListEntries.
-func (action GetFieldReports) fetchListEntries(ctx context.Context, eventID int32, entriesByFR map[int32][]imsdb.ReportEntry) *herr.HTTPError {
-	headers, err := action.imsDBQ.FieldReports_EntryHeaders(ctx, action.imsDBQ, eventID)
+// fieldReportListInfo is what the Field Reports list needs of the event's
+// report entries when there's no search.
+type fieldReportListInfo struct {
+	entryInfo   map[int32]imsdb.FieldReports_EntryInfoRow
+	summaryText map[int32]string
+	// authored is the Field Reports with an entry by the requestor. It's
+	// only fetched for a requestor with limited access.
+	authored map[int32]bool
+}
+
+func (action GetFieldReports) fetchListInfo(
+	ctx context.Context, eventID int32, limitedAccess bool, handle string,
+) (fieldReportListInfo, *herr.HTTPError) {
+	info := fieldReportListInfo{
+		entryInfo:   make(map[int32]imsdb.FieldReports_EntryInfoRow),
+		summaryText: make(map[int32]string),
+		authored:    make(map[int32]bool),
+	}
+	entryInfo, err := action.imsDBQ.FieldReports_EntryInfo(ctx, action.imsDBQ, eventID)
 	if err != nil {
-		return herr.InternalServerError("Failed to get FR report entries", err).From("[FieldReports_EntryHeaders]")
+		return info, herr.InternalServerError("Failed to get FR report entries", err).From("[FieldReports_EntryInfo]")
+	}
+	for _, row := range entryInfo {
+		info.entryInfo[row.FieldReportNumber] = row
 	}
 	summaries, err := action.imsDBQ.FieldReports_SummaryEntries(ctx, action.imsDBQ, eventID)
 	if err != nil {
-		return herr.InternalServerError("Failed to get FR report entries", err).From("[FieldReports_SummaryEntries]")
+		return info, herr.InternalServerError("Failed to get FR report entries", err).From("[FieldReports_SummaryEntries]")
 	}
-	summaryText := make(map[int32]string, len(summaries))
 	for _, row := range summaries {
-		summaryText[row.ID] = row.Text
+		info.summaryText[row.Number] = row.Text
 	}
-	for _, row := range headers {
-		entriesByFR[row.FieldReportNumber] = append(entriesByFR[row.FieldReportNumber], imsdb.ReportEntry{
-			ID:                       row.ID,
-			Author:                   row.Author,
-			Text:                     summaryText[row.ID],
-			Created:                  row.Created,
-			Generated:                false,
-			Stricken:                 false,
-			AttachedFile:             sql.NullString{},
-			AttachedFileOriginalName: sql.NullString{},
-			AttachedFileMediaType:    sql.NullString{},
+	if limitedAccess {
+		authored, err := action.imsDBQ.FieldReports_AuthoredBy(ctx, action.imsDBQ, imsdb.FieldReports_AuthoredByParams{
+			Event:  eventID,
+			Author: handle,
 		})
+		if err != nil {
+			return info, herr.InternalServerError("Failed to get FR report entries", err).From("[FieldReports_AuthoredBy]")
+		}
+		for _, number := range authored {
+			info.authored[number] = true
+		}
 	}
-	return nil
+	return info, nil
 }
 
 // fieldReportToListItem slims a Field Report down for the Field Reports list.
-// The entries must be sorted.
-func fieldReportToListItem(fr imsdb.FieldReport, entries []imsdb.ReportEntry, event imsdb.Event) imsjson.FieldReportListItem {
-	var author string
-	if len(entries) > 0 {
-		author = entries[0].Author
-	}
+// author is that of its first entry.
+func fieldReportToListItem(
+	fr imsdb.FieldReport, author string, lastModified time.Time, summary string, event imsdb.Event,
+) imsjson.FieldReportListItem {
 	return imsjson.FieldReportListItem{
 		Event:        event.Name,
 		Number:       fr.Number,
 		Created:      conv.FloatToTime(fr.Created),
-		LastModified: lastModified(fr.Created, entries),
-		Summary:      listSummary(fr.Summary.String, entries),
+		LastModified: lastModified,
+		Summary:      summary,
 		Incident:     conv.SqlToInt32(fr.IncidentNumber),
 		Junk:         fr.Junk,
 		Author:       author,

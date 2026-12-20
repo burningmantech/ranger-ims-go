@@ -492,7 +492,7 @@ export async function attachFile(): Promise<void> {
     el.attachFile.disabled = true;
     el.attachFile.value = "Uploading ...";
     try {
-        const {err} = await ims.uploadNoThrow(attachURL, formData, (progress: string): void => {
+        const {err} = await ims.uploadWithReportEntryText(attachURL, formData, (progress: string): void => {
             el.attachFile.value = `Uploading ${progress}`;
         });
         if (err != null) {

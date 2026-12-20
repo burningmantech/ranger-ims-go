@@ -535,6 +535,9 @@ test("attachments", async ({ page, events }) => {
     test.skip(true, "server has no attachments store configured");
   }
 
+  const entryBox = page.getByLabel("New report entry text");
+  await entryBox.fill("A note about this file");
+
   const contents = `attached by playwright ${crypto.randomUUID()}`;
   await page.locator("#attach_file_input").setInputFiles({
     name: "note.txt",
@@ -547,6 +550,10 @@ test("attachments", async ({ page, events }) => {
   const downloadLink = page.getByRole("link", {name: "Download"});
   await expect(downloadLink).toBeVisible();
   await expect(attachButt).toHaveValue("Attach file");
+
+  // The text that was in the entry box came along in that same entry.
+  await expect(page.locator(".report_entry", {has: downloadLink})).toContainText("A note about this file");
+  await expect(entryBox).toHaveValue("");
 
   // Downloading gives back the bytes that went up, so the multipart body the
   // XHR sent really did arrive intact.

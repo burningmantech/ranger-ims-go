@@ -18,9 +18,11 @@ package integration_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"testing"
@@ -748,4 +750,83 @@ func TestAttachToNonexistentVisitIs404(t *testing.T) {
 	_, resp := apisAlice.attachFileToVisit(ctx, eventName, 99999, []byte("some evidence"))
 	require.NoError(t, resp.Body.Close())
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
+}
+
+// attachWithText uploads a file along with text for its report entry, and
+// returns the new entry's ID.
+func attachWithText(t *testing.T, a ApiHelper, eventName, recordType string, number int32, text string) int32 {
+	t.Helper()
+	var requestBody bytes.Buffer
+	writer := multipart.NewWriter(&requestBody)
+	part, err := writer.CreateFormFile(api.IMSAttachmentFormKey, "note.txt")
+	require.NoError(t, err)
+	_, err = part.Write([]byte("hello"))
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteField(api.IMSReportEntryTextFormKey, text))
+	require.NoError(t, writer.Close())
+
+	path := a.serverURL.JoinPath("/ims/api/events", eventName, recordType, conv.FormatInt(number), "attachments")
+	httpPost, err := http.NewRequestWithContext(t.Context(), http.MethodPost, path.String(), &requestBody)
+	require.NoError(t, err)
+	httpPost.Header.Set("Authorization", "Bearer "+a.jwt)
+	httpPost.Header.Set("Content-Type", writer.FormDataContentType())
+	// #nosec G704 // SSRF via taint analysis. We control the URLs.
+	resp, err := a.client.Do(httpPost)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	reID, err := conv.ParseInt32(resp.Header.Get("IMS-Report-Entry-Number"))
+	require.NoError(t, err)
+	return reID
+}
+
+func requireEntryText(t *testing.T, entries []imsjson.ReportEntry, reID int32, expected string) {
+	t.Helper()
+	for _, re := range entries {
+		if re.ID == reID {
+			require.Equal(t, expected, re.Text)
+			require.Equal(t, "note.txt", re.Attachment.Name)
+			return
+		}
+	}
+	require.Fail(t, "report entry not found")
+}
+
+func TestAttachWithReportEntryText(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	srv := newServer(t)
+	apisAdmin := srv.admin(ctx)
+	apisAlice := srv.alice(ctx)
+
+	const fileText = "File Name: note.txt, Size: 5 B, Type: text/plain; charset=utf-8"
+
+	// Incident, with the CRLF newlines that browsers send
+	eventName := newEventWithWriter(t, apisAdmin)
+	incidentNum := apisAlice.newIncidentSuccess(ctx, sampleIncident1(eventName))
+	reID := attachWithText(t, apisAlice, eventName, "incidents", incidentNum, "First line\r\nSecond line\r\n")
+	incident, resp := apisAlice.getIncident(ctx, eventName, incidentNum)
+	require.NoError(t, resp.Body.Close())
+	requireEntryText(t, incident.ReportEntries, reID, "First line\nSecond line\n\n"+fileText)
+
+	// Blank text adds nothing
+	reID = attachWithText(t, apisAlice, eventName, "incidents", incidentNum, " \r\n ")
+	incident, resp = apisAlice.getIncident(ctx, eventName, incidentNum)
+	require.NoError(t, resp.Body.Close())
+	requireEntryText(t, incident.ReportEntries, reID, fileText)
+
+	// Field Report
+	frNum := apisAlice.newFieldReportSuccess(ctx, sampleFieldReport1(eventName))
+	reID = attachWithText(t, apisAlice, eventName, "field_reports", frNum, "From the field")
+	fieldReport, resp := apisAlice.getFieldReport(ctx, eventName, frNum)
+	require.NoError(t, resp.Body.Close())
+	requireEntryText(t, fieldReport.ReportEntries, reID, "From the field\n\n"+fileText)
+
+	// Visit
+	visitEvent := newEventWithVisitWriter(t, apisAdmin)
+	visitNum := apisAlice.newVisitSuccess(ctx, sampleVisit1(visitEvent))
+	reID = attachWithText(t, apisAlice, visitEvent, "visits", visitNum, "Guest's belongings")
+	visit, resp := apisAlice.getVisit(ctx, visitEvent, visitNum)
+	require.NoError(t, resp.Body.Close())
+	requireEntryText(t, visit.ReportEntries, reID, "Guest's belongings\n\n"+fileText)
 }

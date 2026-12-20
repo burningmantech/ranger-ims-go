@@ -163,12 +163,7 @@ templ FieldReport(deployment, versionName, versionRef, eventName string) {
           </label>
           <div id="report_entries"></div>
           <div class="card-footer">
-            <textarea
-                    id="report_entry_add"
-                    aria-label="New report entry text"
-                    class="form-control no-print"
-                    placeholder="Press &quot;a&quot; to add report text"
-            ></textarea>
+            @ReportEntryTextarea()
             <div class="d-flex justify-content-between">
               <button
                       id="report_entry_submit"

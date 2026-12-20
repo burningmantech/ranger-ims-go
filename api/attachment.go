@@ -31,6 +31,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/burningmantech/ranger-ims-go/conf"
 	"github.com/burningmantech/ranger-ims-go/directory"
@@ -46,7 +47,10 @@ import (
 
 const (
 	IMSAttachmentFormKey = "imsAttachment"
-	octetStream          = "application/octet-stream"
+	// IMSReportEntryTextFormKey is an optional field, for text to go in the
+	// attachment's report entry.
+	IMSReportEntryTextFormKey = "reportEntryText"
+	octetStream               = "application/octet-stream"
 )
 
 type GetIncidentAttachment struct {
@@ -414,8 +418,7 @@ func (action AttachToIncident) attachToIncident(req *http.Request) (int32, *herr
 		return 0, errHTTP.From("[saveFile]")
 	}
 
-	reText := fmt.Sprintf("File Name: %v, Size: %v, Type:%v",
-		fiHead.Filename, format.HumanByteSize(fiHead.Size), mtype.String())
+	reText := attachmentEntryText(req.PostFormValue(IMSReportEntryTextFormKey), fiHead, mtype)
 	reID, errHTTP := addAttachmentReportEntry(ctx, action.imsDBQ, event.ID, incidentNumber, addIncidentReportEntry, newReportEntry{
 		author:                   jwtCtx.Claims.RangerHandle(),
 		text:                     reText,
@@ -430,6 +433,20 @@ func (action AttachToIncident) attachToIncident(req *http.Request) (int32, *herr
 
 	action.es.notifyIncidentUpdate(event.ID, incidentNumber)
 	return reID, nil
+}
+
+// attachmentEntryText describes the file, preceded by the user's own text, if any.
+func attachmentEntryText(userText string, fiHead *multipart.FileHeader, mtype *mimetype.MIME) string {
+	fileText := fmt.Sprintf("File Name: %v, Size: %v, Type: %v",
+		fiHead.Filename, format.HumanByteSize(fiHead.Size), mtype.String())
+	// Browsers send multipart text fields with CRLF newlines, unlike the JSON
+	// that other report entries arrive in.
+	userText = strings.ReplaceAll(userText, "\r\n", "\n")
+	userText = strings.TrimRightFunc(strings.ToValidUTF8(userText, "\uFFFD"), unicode.IsSpace)
+	if userText == "" {
+		return fileText
+	}
+	return userText + "\n\n" + fileText
 }
 
 // addAttachmentReportEntry adds the entry and its join row in one transaction,
@@ -558,8 +575,7 @@ func (action AttachToFieldReport) attachToFieldReport(req *http.Request) (int32,
 		return 0, errHTTP.From("[saveFile]")
 	}
 
-	reText := fmt.Sprintf("File Name: %v, Size: %v, Type: %v",
-		fiHead.Filename, format.HumanByteSize(fiHead.Size), mtype.String())
+	reText := attachmentEntryText(req.PostFormValue(IMSReportEntryTextFormKey), fiHead, mtype)
 	reID, errHTTP := addAttachmentReportEntry(ctx, action.imsDBQ, event.ID, fieldReportNumber, addFRReportEntry, newReportEntry{
 		author:                   jwtCtx.Claims.RangerHandle(),
 		text:                     reText,
@@ -711,8 +727,7 @@ func (action AttachToVisit) attachToVisit(req *http.Request) (int32, *herr.HTTPE
 		return 0, errHTTP.From("[saveFile]")
 	}
 
-	reText := fmt.Sprintf("File Name: %v, Size: %v, Type:%v",
-		fiHead.Filename, format.HumanByteSize(fiHead.Size), mtype.String())
+	reText := attachmentEntryText(req.PostFormValue(IMSReportEntryTextFormKey), fiHead, mtype)
 	reID, errHTTP := addAttachmentReportEntry(ctx, action.imsDBQ, event.ID, visitNumber, addVisitReportEntry, newReportEntry{
 		author:                   jwtCtx.Claims.RangerHandle(),
 		text:                     reText,

@@ -508,12 +508,7 @@ templ SanctuaryVisit(deployment, versionName, versionRef, eventName string) {
             Show history and stricken
           </label>
         <div id="report_entries"></div>
-          <textarea
-                  id="report_entry_add"
-                  aria-label="New report entry text"
-                  class="form-control no-print"
-                  placeholder="Press &quot;a&quot; to add report text"
-          ></textarea>
+          @ReportEntryTextarea()
           <div class="d-flex justify-content-between">
             <button
                     id="report_entry_submit"

@@ -1723,7 +1723,8 @@ export async function submitReportEntry(): Promise<void> {
     const submitButton = typedElement("report_entry_submit", HTMLButtonElement);
     const text = textArea.value;
 
-    if (!text) {
+    // Read-only means the text is already being sent.
+    if (!text || textArea.readOnly) {
         return;
     }
 
@@ -1731,8 +1732,14 @@ export async function submitReportEntry(): Promise<void> {
 
     // Disable the submit button to prevent repeat submissions
     submitButton.classList.add("disabled");
+    textArea.readOnly = true;
     // send a dummy ID to appease the JSON parser in the server
-    const {err} = await sendEditsFunc!({"report_entries": [{"text": text, "id": -1}]});
+    let err: string|null;
+    try {
+        ({err} = await sendEditsFunc!({"report_entries": [{"text": text, "id": -1}]}));
+    } finally {
+        textArea.readOnly = false;
+    }
     if (err != null) {
         submitButton.classList.remove("disabled");
         submitButton.classList.remove("btn-default");
@@ -1745,6 +1752,35 @@ export async function submitReportEntry(): Promise<void> {
     textArea.value = "";
     // Reset the submit button and its "disabled" status
     reportEntryEdited();
+}
+
+// Uploads an attachment, taking along any text waiting in the report entry box
+// so that it becomes part of the attachment's report entry. The box is locked
+// meanwhile, and is only cleared if the upload succeeds.
+export async function uploadWithReportEntryText(
+    url: string, body: FormData, onProgress: (progress: string) => void,
+): Promise<{err: string|null}> {
+    const textArea = typedElement("report_entry_add", HTMLTextAreaElement);
+    const submitButton = typedElement("report_entry_submit", HTMLButtonElement);
+
+    // Read-only means the text is already being sent, by Add Entry or by
+    // another upload, so it mustn't go out again with this file.
+    if (!textArea.value.trim() || textArea.readOnly) {
+        return uploadNoThrow(url, body, onProgress);
+    }
+
+    // this must match the key sought by the server
+    body.append("reportEntryText", textArea.value);
+    textArea.readOnly = true;
+    submitButton.disabled = true;
+    const {err} = await uploadNoThrow(url, body, onProgress);
+    textArea.readOnly = false;
+    submitButton.disabled = false;
+    if (err == null) {
+        textArea.value = "";
+        reportEntryEdited();
+    }
+    return {err};
 }
 
 // Wires up the report entry controls that the Incident, Field Report, and

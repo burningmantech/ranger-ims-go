@@ -2253,6 +2253,75 @@ test("attachFile shows an uploading state, posts the file, then confirms and rev
     }
 });
 
+test("attachFile sends the text in the entry box along with the file, then clears it", async (): Promise<void> => {
+    await initIncidentPage();
+    const textArea = document.getElementById("report_entry_add") as HTMLTextAreaElement;
+    const submitButton = document.getElementById("report_entry_submit") as HTMLButtonElement;
+    const locked: boolean[] = [];
+    const uploads = mockXHR(
+        (url) => url === `/ims/api/events/${eventName}/incidents/1/attachments` ? new Response(null, { status: 204 }) : undefined,
+        { onProgress: (): void => { locked.push(textArea.readOnly, submitButton.disabled); } },
+    );
+    textArea.value = "The whiteboard at noon";
+    textArea.dispatchEvent(new Event("input"));
+
+    await page.attachFile();
+
+    expect(uploads[0]!.body!.get("reportEntryText")).toBe("The whiteboard at noon");
+    expect(locked).toEqual([true, true]);
+    expect(textArea.value).toBe("");
+    expect(textArea.readOnly).toBe(false);
+    expect(submitButton.disabled).toBe(false);
+    expect(submitButton.classList.contains("disabled")).toBe(true);
+});
+
+test("a failed attachment keeps the text in the entry box", async (): Promise<void> => {
+    await initIncidentPage();
+    mockXHR(() => undefined);
+    const textArea = document.getElementById("report_entry_add") as HTMLTextAreaElement;
+    const submitButton = document.getElementById("report_entry_submit") as HTMLButtonElement;
+    textArea.value = "The whiteboard at noon";
+    textArea.dispatchEvent(new Event("input"));
+
+    await page.attachFile();
+
+    expect(textArea.value).toBe("The whiteboard at noon");
+    expect(textArea.readOnly).toBe(false);
+    expect(submitButton.disabled).toBe(false);
+    expect(submitButton.classList.contains("disabled")).toBe(false);
+
+    // This page's beforeunload listener outlives the test, and looks for unsent text.
+    textArea.value = "";
+});
+
+test("attachFile leaves blank text out of the upload", async (): Promise<void> => {
+    await initIncidentPage();
+    const uploads = mockXHR(() => new Response(null, { status: 204 }));
+    const textArea = document.getElementById("report_entry_add") as HTMLTextAreaElement;
+    textArea.value = " \n ";
+
+    await page.attachFile();
+    textArea.value = "";
+
+    expect(uploads.length).toBe(1);
+    expect(uploads[0]!.body!.has("reportEntryText")).toBe(false);
+});
+
+test("attachFile doesn't resend text that Add Entry is already sending", async (): Promise<void> => {
+    await initIncidentPage();
+    const uploads = mockXHR(() => new Response(null, { status: 204 }));
+    const textArea = document.getElementById("report_entry_add") as HTMLTextAreaElement;
+    textArea.value = "Sent by Add Entry";
+    textArea.dispatchEvent(new Event("input"));
+
+    document.getElementById("report_entry_submit")!.click();
+    await page.attachFile();
+
+    expect(uploads[0]!.body!.has("reportEntryText")).toBe(false);
+    await vi.waitFor((): void => { expect(textArea.value).toBe(""); });
+    expect(textArea.readOnly).toBe(false);
+});
+
 test("a failed attachment re-enables the button and surfaces the error", async (): Promise<void> => {
     await initIncidentPage();
     mockXHR(() => undefined);

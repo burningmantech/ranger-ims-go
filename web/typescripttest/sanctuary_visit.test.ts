@@ -289,6 +289,28 @@ test("attachFile shows an uploading state, posts the file, then confirms and rev
     }
 });
 
+test("attachFile sends the text in the entry box along with the file, then clears it", async (): Promise<void> => {
+    await initVisitPage();
+    const textArea = document.getElementById("report_entry_add") as HTMLTextAreaElement;
+    const submitButton = document.getElementById("report_entry_submit") as HTMLButtonElement;
+    const locked: boolean[] = [];
+    const uploads = mockXHR(
+        (url) => url === `${visitsUrl}/2/attachments` ? new Response(null, { status: 204 }) : undefined,
+        { onProgress: (): void => { locked.push(textArea.readOnly, submitButton.disabled); } },
+    );
+    textArea.value = "The whiteboard at noon";
+    textArea.dispatchEvent(new Event("input"));
+
+    await page.attachFile();
+
+    expect(uploads[0]!.body!.get("reportEntryText")).toBe("The whiteboard at noon");
+    expect(locked).toEqual([true, true]);
+    expect(textArea.value).toBe("");
+    expect(textArea.readOnly).toBe(false);
+    expect(submitButton.disabled).toBe(false);
+    expect(submitButton.classList.contains("disabled")).toBe(true);
+});
+
 test("a failed attachment re-enables the button and surfaces the error", async (): Promise<void> => {
     await initVisitPage();
     mockXHR(() => undefined);

@@ -51,3 +51,13 @@ templ ErrorInfo() {
 templ LiveRegion() {
 <div id="aria_live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 }
+
+// ReportEntryTextarea is the new report entry input on the Incident, Field Report, and Visit pages.
+templ ReportEntryTextarea() {
+  <textarea
+          id="report_entry_add"
+          aria-label="New report entry text"
+          class="form-control no-print"
+          placeholder="Add report text or a file attachment description"
+  ></textarea>
+}

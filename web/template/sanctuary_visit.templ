@@ -507,6 +507,7 @@ templ SanctuaryVisit(deployment, versionName, versionRef, eventName string) {
             <input id="history_checkbox" type="checkbox"/>
             Show history and stricken
           </label>
+          @PrintAttachmentsCheckbox()
         <div id="report_entries"></div>
           @ReportEntryTextarea()
           <div class="d-flex justify-content-between">
@@ -532,6 +533,7 @@ templ SanctuaryVisit(deployment, versionName, versionRef, eventName string) {
 
     </div>
 
+  @PrintAttachmentsAppendix()
 </main>
 @Footer(versionName, versionRef)
 </div>

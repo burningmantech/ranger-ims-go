@@ -31,4 +31,7 @@ type ReportEntry struct {
 type Attachment struct {
 	Name        string `json:"name"`
 	Previewable bool   `json:"previewable"`
+	// MediaType is the media type the attachment is served with, which is
+	// application/octet-stream for anything that isn't safe to preview.
+	MediaType string `json:"media_type"`
 }

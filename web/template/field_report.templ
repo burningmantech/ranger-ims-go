@@ -161,6 +161,7 @@ templ FieldReport(deployment, versionName, versionRef, eventName string) {
             <input id="history_checkbox" type="checkbox"/>
             Show history and stricken
           </label>
+          @PrintAttachmentsCheckbox()
           <div id="report_entries"></div>
           <div class="card-footer">
             @ReportEntryTextarea()
@@ -188,6 +189,7 @@ templ FieldReport(deployment, versionName, versionRef, eventName string) {
     </div>
   </div>
 
+  @PrintAttachmentsAppendix()
 </main>
 @Footer(versionName, versionRef)
 </div>

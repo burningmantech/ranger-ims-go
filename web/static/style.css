@@ -328,9 +328,38 @@ h1 {
   fill: currentcolor
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
   .no-print {
     display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  /* The attachments appendix starts on a new page, as does each attachment.
+     Images scale down to fit one page, whatever their original size. */
+  #print_attachments > h2,
+  #print_attachments .print_attachment {
+    break-before: page;
+  }
+
+  #print_attachments .print_attachment img {
+    display: block;
+    max-width: 100%;
+    max-height: 85vh;
+    margin: 0 auto;
+    object-fit: contain;
+    break-inside: avoid;
+  }
+
+  #print_attachments .print_attachment pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   /* don't print the full name under the abbreviation */

@@ -2978,3 +2978,147 @@ test("closing a junk Incident without a type doesn't nag for one", async (): Pro
     expect(document.querySelector("dialog.ims-dialog[open]")).toBeNull();
     expect(postedBodies(mock, `/ims/api/events/${eventName}/incidents/1`)).toContainEqual({ state: "closed", number: 1 });
 });
+
+// An incident attachment that's an image, a field report one that's text, and
+// a visit one that's a PDF, which can't be printed inline.
+function attachPrintableFilesToEverySource(): void {
+    serverIncident.report_entries![1]!.attachment = { name: "incident.jpg", previewable: true, media_type: "image/jpeg" };
+    serverFieldReports[0]!.report_entries![0]!.attachment = { name: "notes.txt", previewable: true, media_type: "text/plain" };
+    serverVisits[0]!.report_entries![0]!.attachment = { name: "form.pdf", previewable: true, media_type: "application/pdf" };
+}
+
+const incidentAttachmentUrl = "/ims/api/events/2025/incidents/1/attachments/2";
+const fieldReportAttachmentUrl = "/ims/api/events/2025/field_reports/7/attachments/21";
+
+function routesWithTextAttachment(text: string) {
+    return (url: string, init?: RequestInit): Response | undefined => {
+        if (url === fieldReportAttachmentUrl) {
+            return new Response(text, { headers: { "Content-Type": "text/plain" } });
+        }
+        return incidentRoutes(url, init);
+    };
+}
+
+function checkPrintAttachments(checked: boolean): void {
+    const checkbox = document.getElementById("print_attachments_checkbox") as HTMLInputElement;
+    checkbox.checked = checked;
+    change(checkbox);
+}
+
+function printFigures(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>("#print_attachments .print_attachment")];
+}
+
+function printListItems(): string[] {
+    return [...document.querySelectorAll("#print_attachments li")]
+        .map((li: Element): string => li.textContent ?? "");
+}
+
+test("the print attachments checkbox is hidden when there are no attachments", async (): Promise<void> => {
+    await initIncidentPage();
+
+    expect(document.getElementById("print_attachments_control")!.classList.contains("hidden")).toBe(true);
+});
+
+test("the print attachments checkbox starts off and fetches nothing", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    const mock = await initIncidentPage(routesWithTextAttachment("hello"));
+
+    expect(document.getElementById("print_attachments_control")!.classList.contains("hidden")).toBe(false);
+    expect((document.getElementById("print_attachments_checkbox") as HTMLInputElement).checked).toBe(false);
+    expect(document.getElementById("print_attachments")!.children.length).toBe(0);
+    expect(mock.mock.calls.some(([u]): boolean => u === fieldReportAttachmentUrl)).toBe(false);
+});
+
+test("printing attachments lists all of them and renders images and text", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    await initIncidentPage(routesWithTextAttachment("<b>not bold</b>\nsecond line"));
+
+    checkPrintAttachments(true);
+
+    const items = printListItems();
+    expect(items.length).toBe(3);
+    expect(items.find((t: string): boolean => t.startsWith("incident.jpg"))).not.toContain("not printed here");
+    expect(items.find((t: string): boolean => t.startsWith("notes.txt"))).toContain("(via field report #7)");
+    expect(items.find((t: string): boolean => t.startsWith("form.pdf"))).toContain("(via VS #2)");
+    expect(items.find((t: string): boolean => t.startsWith("form.pdf"))).toContain("not printed here");
+
+    const figures = printFigures();
+    expect(figures.map((f: HTMLElement): string => f.dataset["url"]!))
+        .toEqual([incidentAttachmentUrl, fieldReportAttachmentUrl]);
+    expect(figures[0]!.querySelector("img")!.getAttribute("src")).toBe(incidentAttachmentUrl);
+
+    // The text goes in as text, never parsed as HTML.
+    const pre = figures[1]!.querySelector("pre")!;
+    await vi.waitFor((): void => {
+        expect(pre.textContent).toBe("<b>not bold</b>\nsecond line");
+    });
+    expect(pre.querySelector("b")).toBeNull();
+});
+
+test("unchecking print attachments empties the appendix", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    await initIncidentPage(routesWithTextAttachment("hello"));
+
+    checkPrintAttachments(true);
+    expect(printFigures().length).toBe(2);
+
+    checkPrintAttachments(false);
+    expect(document.getElementById("print_attachments")!.children.length).toBe(0);
+});
+
+test("a stricken entry's attachment prints only while history is shown", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    serverIncident.report_entries![1]!.stricken = true;
+    await initIncidentPage(routesWithTextAttachment("hello"));
+
+    checkPrintAttachments(true);
+    expect(printListItems().some((t: string): boolean => t.startsWith("incident.jpg"))).toBe(false);
+
+    const history = document.getElementById("history_checkbox") as HTMLInputElement;
+    history.checked = true;
+    change(history);
+    expect(printListItems().some((t: string): boolean => t.startsWith("incident.jpg"))).toBe(true);
+});
+
+test("redrawing the appendix reuses attachments already loaded", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    const mock = await initIncidentPage(routesWithTextAttachment("hello"));
+
+    checkPrintAttachments(true);
+    const before = printFigures();
+
+    const history = document.getElementById("history_checkbox") as HTMLInputElement;
+    history.checked = true;
+    change(history);
+
+    const after = printFigures();
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+    expect(mock.mock.calls.filter(([u]): boolean => u === fieldReportAttachmentUrl).length).toBe(1);
+});
+
+test("a long text attachment is truncated for printing", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    await initIncidentPage(routesWithTextAttachment("x".repeat(100_000)));
+
+    checkPrintAttachments(true);
+
+    const figure = printFigures()[1]!;
+    await vi.waitFor((): void => {
+        expect(figure.querySelector("pre")!.textContent!.length).toBe(64 * 1024);
+    });
+    expect(figure.querySelector("p")!.textContent).toContain("Only the first 65,536 characters are printed");
+});
+
+test("an image that won't load prints a note instead", async (): Promise<void> => {
+    attachPrintableFilesToEverySource();
+    await initIncidentPage(routesWithTextAttachment("hello"));
+
+    checkPrintAttachments(true);
+    const figure = printFigures()[0]!;
+    figure.querySelector("img")!.dispatchEvent(new Event("error"));
+
+    expect(figure.querySelector("img")).toBeNull();
+    expect(figure.querySelector("p")!.textContent).toContain("couldn't be loaded for printing");
+});

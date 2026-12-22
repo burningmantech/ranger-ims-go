@@ -1386,6 +1386,43 @@ export function linkify(text: string): (string|HTMLAnchorElement)[] {
     return nodes;
 }
 
+// The URL of a report entry's attachment, as seen from the current page, or
+// null when the entry has none.
+function attachmentURL(entry: ReportEntry): string|null {
+    if (!entry.attachment?.name || !(pathIds.incidentNumber || pathIds.fieldReportNumber || pathIds.visitNumber)) {
+        return null;
+    }
+    if (pathIds.fieldReportNumber != null) {
+        // FR attachment on FR page
+        const frNum = (pathIds.fieldReportNumber??"wontHappen").toString();
+        return urlReplace(url_fieldReportAttachmentNumber)
+            .replace("<field_report_number>", frNum)
+            .replace("<attachment_number>", entry.id!.toString());
+    } else if (pathIds.visitNumber != null) {
+        // Visit attachment on visit page
+        return urlReplace(url_visitAttachmentNumber)
+            .replace("<visit_number>", pathIds.visitNumber.toString())
+            .replace("<attachment_number>", entry.id!.toString());
+    } else if (pathIds.incidentNumber != null && entry.frNum == null && entry.visitNum == null) {
+        // incident attachment on incident page
+        return urlReplace(url_incidentAttachmentNumber)
+            .replace("<incident_number>", pathIds.incidentNumber.toString())
+            .replace("<attachment_number>", entry.id!.toString());
+    } else if (pathIds.incidentNumber != null && entry.frNum != null) {
+        // FR attachment on incident page
+        return urlReplace(url_fieldReportAttachmentNumber)
+            .replace("<field_report_number>", entry.frNum.toString())
+            .replace("<attachment_number>", entry.id!.toString());
+    } else if (pathIds.incidentNumber != null && entry.visitNum != null) {
+        // Visit attachment on incident page
+        return urlReplace(url_visitAttachmentNumber)
+            .replace("<visit_number>", entry.visitNum.toString())
+            .replace("<attachment_number>", entry.id!.toString());
+    } else {
+        throw new Error(`Unknown attachment source for entry: ${entry}`);
+    }
+}
+
 function reportEntryElement(entry: ReportEntry): HTMLDivElement {
     // Build a container for the entry
 
@@ -1501,39 +1538,8 @@ function reportEntryElement(entry: ReportEntry): HTMLDivElement {
         textContainer.append(...linkify(paragraph));
         entryContainer.append(textContainer);
     }
-    if (entry.attachment?.name && (pathIds.incidentNumber || pathIds.fieldReportNumber || pathIds.visitNumber)) {
-
-        let url: string = "";
-        if (pathIds.fieldReportNumber != null) {
-            // FR attachment on FR page
-            const frNum = (pathIds.fieldReportNumber??"wontHappen").toString();
-            url = urlReplace(url_fieldReportAttachmentNumber)
-                .replace("<field_report_number>", frNum)
-                .replace("<attachment_number>", entry.id!.toString());
-        } else if (pathIds.visitNumber != null) {
-            // Visit attachment on visit page
-            url = urlReplace(url_visitAttachmentNumber)
-                .replace("<visit_number>", pathIds.visitNumber.toString())
-                .replace("<attachment_number>", entry.id!.toString());
-        } else if (pathIds.incidentNumber != null && entry.frNum == null && entry.visitNum == null) {
-            // incident attachment on incident page
-            url = urlReplace(url_incidentAttachmentNumber)
-                .replace("<incident_number>", pathIds.incidentNumber.toString())
-                .replace("<attachment_number>", entry.id!.toString());
-        } else if (pathIds.incidentNumber != null && entry.frNum != null) {
-            // FR attachment on incident page
-            url = urlReplace(url_fieldReportAttachmentNumber)
-                .replace("<field_report_number>", entry.frNum.toString())
-                .replace("<attachment_number>", entry.id!.toString());
-        } else if (pathIds.incidentNumber != null && entry.visitNum != null) {
-            // Visit attachment on incident page
-            url = urlReplace(url_visitAttachmentNumber)
-                .replace("<visit_number>", entry.visitNum.toString())
-                .replace("<attachment_number>", entry.id!.toString());
-        } else {
-            throw new Error(`Unknown attachment source for entry: ${entry}`);
-        }
-
+    const url = attachmentURL(entry);
+    if (url != null) {
         if (entry.attachment?.previewable) {
             const previewLink: HTMLAnchorElement = createSvgTextLink("#preview", "Preview");
             previewLink.href = url;
@@ -1628,6 +1634,160 @@ export function drawReportEntries(entries: ReportEntry[]): void {
     for (const entry of entries) {
         container.append(reportEntryElement(entry));
     }
+
+    drawnEntries = entries;
+    drawPrintAttachments();
+}
+
+//
+// Attachments appendix for printing
+//
+
+// The entries last drawn, from which the appendix is built.
+let drawnEntries: ReportEntry[] = [];
+
+// Image types that browsers can generally show in an <img>. TIFF only works in
+// Safari, so elsewhere it falls back to a note when the image fails to load.
+const printableImageTypes = ["image/gif", "image/jpeg", "image/png", "image/tiff", "image/webp"];
+const printTextLimit = 64 * 1024;
+
+// Builds the print-only appendix of attachments, when its checkbox is on. It's
+// off on every page load, so attachments are only fetched for someone who
+// means to print them.
+function drawPrintAttachments(): void {
+    const container = typedElement("print_attachments", HTMLElement);
+    const withAttachment = drawnEntries.filter((e: ReportEntry): boolean => attachmentURL(e) != null);
+    typedElement("print_attachments_control", HTMLElement).classList.toggle("hidden", withAttachment.length === 0);
+
+    if (!typedElement("print_attachments_checkbox", HTMLInputElement).checked) {
+        container.replaceChildren();
+        return;
+    }
+    const showHistory = typedElement("history_checkbox", HTMLInputElement).checked;
+    const entries = withAttachment.filter((e: ReportEntry): boolean => showHistory || !e.stricken);
+    if (entries.length === 0) {
+        container.replaceChildren();
+        return;
+    }
+
+    // Attachments are served no-store, so reuse what's already been built rather
+    // than fetching every attachment again on each redraw.
+    const previous = new Map<string, HTMLElement>();
+    for (const item of container.querySelectorAll<HTMLElement>(".print_attachment")) {
+        previous.set(item.dataset["url"]!, item);
+    }
+
+    const heading = document.createElement("h2");
+    heading.classList.add("h5");
+    heading.textContent = "Attachments";
+    const list = document.createElement("ul");
+    const items: HTMLElement[] = [];
+    for (const entry of entries) {
+        const url = attachmentURL(entry)!;
+        const kind = printKind(entry.attachment?.media_type);
+        const li = document.createElement("li");
+        li.textContent = printAttachmentCaption(entry);
+        if (kind === "none") {
+            li.append(" (not printed here; open it in IMS to print it)");
+        } else {
+            items.push(previous.get(url) ?? printAttachmentItem(entry, url, kind));
+        }
+        list.append(li);
+    }
+    container.replaceChildren(heading, list, ...items);
+}
+
+function printKind(mediaType: string|null|undefined): "image"|"text"|"none" {
+    if (mediaType == null) {
+        return "none";
+    }
+    if (printableImageTypes.includes(mediaType)) {
+        return "image";
+    }
+    if (mediaType === "text/plain") {
+        return "text";
+    }
+    return "none";
+}
+
+function printAttachmentCaption(entry: ReportEntry): string {
+    let caption = `${entry.attachment!.name!}: ${longFormatDateWithDayName(new Date(entry.created!))}, ${entry.author??"(unknown)"}`;
+    if (entry.frNum) {
+        caption += ` (via field report #${entry.frNum})`;
+    } else if (entry.visitNum) {
+        caption += ` (via VS #${entry.visitNum})`;
+    }
+    return caption;
+}
+
+// Attachment content is untrusted, so it only ever goes into an <img> or into
+// textContent, never anywhere it would be parsed as HTML.
+function printAttachmentItem(entry: ReportEntry, url: string, kind: "image"|"text"): HTMLElement {
+    const figure = document.createElement("figure");
+    figure.classList.add("print_attachment");
+    figure.dataset["url"] = url;
+    const caption = document.createElement("figcaption");
+    caption.textContent = printAttachmentCaption(entry);
+    figure.append(caption);
+
+    const failed = (): HTMLParagraphElement => {
+        const p = document.createElement("p");
+        p.textContent = "This attachment couldn't be loaded for printing. Open it in IMS to print it.";
+        return p;
+    };
+
+    if (kind === "image") {
+        const img = document.createElement("img");
+        img.alt = entry.attachment!.name!;
+        img.loading = "eager";
+        img.addEventListener("error", (): void => img.replaceWith(failed()));
+        img.src = url;
+        figure.append(img);
+    } else {
+        const pre = document.createElement("pre");
+        figure.append(pre);
+        fetchTextPrefix(url, printTextLimit).then(({text, truncated}): void => {
+            pre.textContent = text;
+            if (truncated) {
+                const note = document.createElement("p");
+                note.textContent = `Only the first ${text.length.toLocaleString()} characters are printed. Open the attachment in IMS for the rest.`;
+                figure.append(note);
+            }
+        }).catch((e: unknown): void => {
+            console.error(e);
+            pre.replaceWith(failed());
+        });
+    }
+    return figure;
+}
+
+// Reads at most limit characters of a text attachment, without downloading the
+// rest of a huge file.
+async function fetchTextPrefix(url: string, limit: number): Promise<{text: string, truncated: boolean}> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch ${url}: ${response.status}`);
+    }
+    if (response.body == null) {
+        const text = await response.text();
+        return {text: text.slice(0, limit), truncated: text.length > limit};
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    for (;;) {
+        const {done, value} = await reader.read();
+        if (done) {
+            text += decoder.decode();
+            break;
+        }
+        text += decoder.decode(value, {stream: true});
+        if (text.length > limit) {
+            await reader.cancel();
+            break;
+        }
+    }
+    return {text: text.slice(0, limit), truncated: text.length > limit};
 }
 
 export function reportEntryEdited(): void {
@@ -1788,6 +1948,7 @@ export async function uploadWithReportEntryText(
 export function initReportEntryControls(attachFile: ()=>Promise<void>): void {
     void labelReportEntryDays();
     typedElement("history_checkbox", HTMLInputElement).addEventListener("change", toggleShowHistory);
+    typedElement("print_attachments_checkbox", HTMLInputElement).addEventListener("change", drawPrintAttachments);
     typedElement("report_entry_add", HTMLTextAreaElement).addEventListener("change", reportEntryEdited);
     typedElement("report_entry_submit", HTMLButtonElement).addEventListener("click", submitReportEntry);
     const fileInput = typedElement("attach_file_input", HTMLInputElement);
@@ -1802,6 +1963,7 @@ export function initReportEntryControls(attachFile: ()=>Promise<void>): void {
 export function toggleShowHistory(): void {
     const showHistory = typedElement("history_checkbox", HTMLInputElement).checked;
     typedElement("report_entries", HTMLElement).classList.toggle("hide-history", !showHistory);
+    drawPrintAttachments();
 }
 
 export async function editFromElement(
@@ -3235,6 +3397,8 @@ export type EventData = {
 export interface Attachment {
     name?: string|null;
     previewable?: boolean|null;
+    // The media type the attachment is served with
+    media_type?: string|null;
 }
 
 export interface ReportEntry {

@@ -232,6 +232,16 @@ func previewableContentType(contentType string) bool {
 	return safeToPreviewContentType(contentType) != octetStream
 }
 
+// servedMediaType is the media type, without params, that an attachment of
+// contentType is served with.
+func servedMediaType(contentType string) string {
+	mediaType, _, err := mime.ParseMediaType(safeToPreviewContentType(contentType))
+	if err != nil {
+		return octetStream
+	}
+	return mediaType
+}
+
 func retrieveFile(
 	ctx context.Context, attachmentsStore conf.AttachmentsStore,
 	s3Client *attachment.S3Client, filename string,

@@ -609,6 +609,7 @@ func TestUploadedPNGKeepsItsContentType(t *testing.T) {
 		if re.ID == reID {
 			found = true
 			require.True(t, re.Attachment.Previewable)
+			require.Equal(t, "image/png", re.Attachment.MediaType)
 		}
 	}
 	require.True(t, found, "did not find the report entry for the uploaded attachment")

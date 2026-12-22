@@ -28,7 +28,7 @@ tmp_dir = "air_tmp"
   #  ]
   exclude_regex = ["_test.go"]
   # Only rebuild when a watched file's contents actually differ, so a spurious
-  # event (Docker Desktop's file sharing emits plenty) doesn't restart the server.
+  # event doesn't restart the server.
   exclude_unchanged = true
   follow_symlink = false
   full_bin = ""

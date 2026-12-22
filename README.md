@@ -21,12 +21,12 @@ that occur in Black Rock City.
    `.ts`, or `.sql` file — or just use `make build` / `make run/live`, which run the
    generators for you.
 
-## Run IMS locally with docker compose
+## Run IMS locally with live reloading
 
-The fastest way to get a local IMS server up-and-running is to use Docker Compose. This
-requires only that you install Docker in advance (you don't even need Go!). This approach
-uses a live code-reloading mechanism, so any changes to the source code will cause the
-server to rebuild and relaunch.
+The fastest way to get a local IMS server up-and-running is `make compose/live`. It runs the
+server directly on your machine, and seeded IMS and Clubhouse databases in Docker Compose, so
+you need Go and Docker but not MariaDB. Any changes to the source code will cause the server
+to rebuild and relaunch.
 
 There's good documentation in `docker-compose.dev.yml` that's worth a read.
 
@@ -34,11 +34,10 @@ There's good documentation in `docker-compose.dev.yml` that's worth a read.
 make compose/live
 ```
 
-This copies `.env.dev.example` to `.env.dev` on first run and passes it via
-`--env-file`, so the stack reads its own env file instead of the `./.env` used
-when you run `ims serve` directly — the two configs can't collide. Edit `.env.dev`
-(gitignored) to override defaults. The underlying command is
-`docker compose --env-file .env.dev -f docker-compose.dev.yml up`.
+This copies `.env.dev.example` to `.env.dev` on first run, and the server and databases both
+read that instead of the `/.env` used when you run `ims serve` directly — the two configs
+can't collide. Edit `.env.dev` (gitignored) to override defaults. The databases are stopped
+when you stop the server with Ctrl+C. The code behind this is `bin/dev/dev.go`.
 
 ## Run IMS locally with MariaDB
 
@@ -143,7 +142,7 @@ docker build --tag ranger-ims-go .
 docker run --env-file .env -it -p 80:8080 ranger-ims-go:latest
 ```
 
-or use one of the compose stacks above (`make compose/live` or `make compose/quickstart`).
+or use the quickstart compose stack above (`make compose/quickstart`).
 
 ## Upgrade dependencies
 

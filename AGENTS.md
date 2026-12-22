@@ -31,7 +31,7 @@ Configuration is environment variables from `.env` (copy `.env.example`).
 ## Running
 
 ```bash
-make compose/live   # Docker Compose with seeded IMS and Clubhouse DBs, on :8080
+make compose/live   # live reload with air on :8080, with seeded IMS and Clubhouse DBs in Docker Compose
 make run/live       # live reload with air, against your .env
 ./ranger-ims-go serve
 ```

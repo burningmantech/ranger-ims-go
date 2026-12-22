@@ -169,3 +169,16 @@ func TestPreviewableContentType(t *testing.T) {
 	assert.False(t, previewableContentType("application/octet-stream"))
 	assert.False(t, previewableContentType(""))
 }
+
+func TestServedMediaType(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "image/png", servedMediaType("image/png"))
+	// params are dropped
+	assert.Equal(t, "text/plain", servedMediaType("text/plain; charset=utf-8"))
+	// the served type, not the stored one
+	assert.Equal(t, "text/plain", servedMediaType("text/html; charset=utf-8"))
+	assert.Equal(t, "video/mp4", servedMediaType("video/quicktime"))
+	assert.Equal(t, octetStream, servedMediaType("image/svg+xml"))
+	assert.Equal(t, octetStream, servedMediaType(""))
+}

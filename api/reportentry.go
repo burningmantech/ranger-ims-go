@@ -481,6 +481,7 @@ func reportEntryToJSON(re imsdb.ReportEntry, attachmentsEnabled bool) imsjson.Re
 	if attachmentsEnabled && re.AttachedFileOriginalName.Valid {
 		attachment.Name = re.AttachedFileOriginalName.String
 		attachment.Previewable = previewableContentType(re.AttachedFileMediaType.String)
+		attachment.MediaType = servedMediaType(re.AttachedFileMediaType.String)
 	}
 	return imsjson.ReportEntry{
 		ID:          re.ID,

@@ -52,6 +52,21 @@ templ LiveRegion() {
 <div id="aria_live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 }
 
+// PrintAttachmentsCheckbox turns on the attachments appendix for printing a
+// record. It stays hidden while the record has no attachments.
+templ PrintAttachmentsCheckbox() {
+  <label id="print_attachments_control" class="control-label ms-3 no-print hidden">
+    <input id="print_attachments_checkbox" type="checkbox"/>
+    Include attachments when printing
+  </label>
+}
+
+// PrintAttachmentsAppendix holds the attachments that print after a record,
+// when PrintAttachmentsCheckbox is on. It's never shown on screen.
+templ PrintAttachmentsAppendix() {
+  <section id="print_attachments" class="print-only"></section>
+}
+
 // ReportEntryTextarea is the new report entry input on the Incident, Field Report, and Visit pages.
 templ ReportEntryTextarea() {
   <textarea

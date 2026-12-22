@@ -76,15 +76,10 @@ endef
 	cp .env.quickstart.example .env.quickstart
 	$(fill-secrets)
 
-## compose/build: build the stack for live reloading
-.PHONY: compose/build
-compose/build: .env.dev
-	docker compose --env-file .env.dev -f docker-compose.dev.yml build --pull
-
-## compose/live: run the application stack with live reloading
+## compose/live: run the server on the host with live reloading, and its databases in Docker
 .PHONY: compose/live
 compose/live: .env.dev
-	docker compose --env-file .env.dev -f docker-compose.dev.yml up
+	go run bin/dev/dev.go
 
 ## compose/quickstart: run IMS with the IMS-native directory (no Clubhouse DB)
 .PHONY: compose/quickstart

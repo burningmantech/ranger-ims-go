@@ -1,22 +1,24 @@
-# This docker-compose brings up a local live-reloading IMS server, IMS DB, and Clubhouse DB.
+# This docker-compose brings up the seeded IMS DB and Clubhouse DB for local development.
+# The IMS server itself runs on the host, not in here.
 #
 # `make compose/live`
 #
 # That copies .env.dev.example to .env.dev on first run (edit that copy to
-# override defaults) and runs the equivalent of:
-#
-# `docker compose --env-file .env.dev -f docker-compose.dev.yml up`
+# override defaults), then runs bin/dev/dev.go, which starts these databases, runs the
+# server with live reloading, and stops the databases again on exit.
 #
 # Here's some helpful information:
 #
-# 1. The server will rebuild and restart on any code update, thanks to air.
+# 1. The databases listen on 127.0.0.1 only, on ports 13306 (IMS) and 13307 (Clubhouse),
+#    to stay clear of any MariaDB already on the host. Set IMS_DEV_DB_PORT or
+#    IMS_DEV_DMS_PORT to change those.
 # 2. When the compose stack is first brought up, the IMS and Clubhouse databases
 #    will be created, DDLed to the latest schema, then seeded  with data for
 #    local development. Search for "docker-entrypoint-initdb.d" below for more info.
 # 3. If you ever want to delete one of those databases and start fresh, then you just
 #    need to delete ./.docker/mysql/data-clubhouse/ or ./.docker/mysql/data-ims/, and
-#    the stack will re-create and re-seed the databases when you next `docker compose up`.
-# 4. If a DB container exits during that first bring-up ("dependency failed to start"),
+#    the stack will re-create and re-seed the databases when you next `make compose/live`.
+# 4. If a DB container exits during that first bring-up ("container ranger-ims-db exited"),
 #    the failing statement is in that container's own log, above the exit: look for a
 #    line like `ERROR 1146 (42S02) at line 265: ...`, naming the line of the schema or
 #    seed file. Note that the half-initialized data dir is left behind, and the
@@ -26,58 +28,6 @@
 #    in production can misbehave there (see the note atop store/schema/current.sql).
 
 services:
-
-  ims-go:
-    # This uses a Go hot-reload program: https://github.com/air-verse/air
-    # If you want to rebuild this image (e.g. because you're updating
-    # the go version in go.mod), then run the following:
-    #  docker compose --env-file .env.dev -f docker-compose.dev.yml build --no-cache
-    build:
-      context: .
-      dockerfile: dev.Dockerfile
-    image: "ims-go-air"
-    container_name: "ranger-ims-go"
-
-    # Map the repo into a directory in the container.
-    working_dir: /src
-    volumes:
-      - ./:/src/
-
-    # IMS server configuration starts with
-    # 1. DefaultIMS in imsconfig.go, which is overridden by
-    # 2. .env.dev (via --env-file), which supplies the ${...} defaults below,
-    #    which are overridden by
-    # 3. The environment values here.
-    # Note: this stack reads .env.dev, NOT the ./.env used when running
-    # `ims serve` directly on your host, so the two can't leak into each other.
-    environment:
-      IMS_HOSTNAME: "0.0.0.0"
-      IMS_PORT: "8080"
-      IMS_DB_HOST_NAME: "ims-db"
-      IMS_DB_USER_NAME: "${IMS_DB_USER_NAME:-ims}"
-      IMS_DB_PASSWORD: "${IMS_DB_PASSWORD:-ims}"
-      IMS_DMS_HOST_NAME: "ranger-clubhouse-db"
-      IMS_DMS_DATABASE: "${IMS_DMS_DATABASE:-rangers}"
-      IMS_DMS_USERNAME: "${IMS_DMS_USERNAME:-clubhouseuser}"
-      IMS_DMS_PASSWORD: "${IMS_DMS_PASSWORD:-clubhousepassword}"
-      IMS_EVENT_DELETION_ENABLED: "true"
-      # Browsers reach this stack at http://localhost, where WebKit drops Secure cookies.
-      IMS_INSECURE_COOKIES: "true"
-      IMS_ATTACHMENTS_STORE: "${IMS_ATTACHMENTS_STORE:-}"
-      IMS_ATTACHMENTS_LOCAL_DIR: "${IMS_ATTACHMENTS_LOCAL_DIR:-}"
-
-      # Optional. With no key, the Admin Places page's "Set from API" buttons
-      # stay disabled and places must be pasted in by hand.
-      IMS_BM_API_KEY: "${IMS_BM_API_KEY:-}"
-      IMS_BM_API_URL: "${IMS_BM_API_URL:-https://api.burningman.org}"
-    ports:
-      # Override IMS_HOST_PORT to set the port mapping on the host.
-      - "127.0.0.1:${IMS_HOST_PORT:-8080}:8080"
-    depends_on:
-      ims-db:
-        condition: service_healthy
-      clubhouse-db:
-        condition: service_healthy
 
   ims-db:
     extends:
@@ -91,7 +41,7 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "yes"
       MARIADB_AUTO_UPGRADE: "1"
     ports:
-      - "3306"
+      - "127.0.0.1:${IMS_DEV_DB_PORT:-13306}:3306"
     volumes:
       - ./.docker/mysql/data-ims/:/var/lib/mysql
       - ./store/schema/current.sql:/docker-entrypoint-initdb.d/1.schema.sql
@@ -114,7 +64,7 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "yes"
       MARIADB_AUTO_UPGRADE: "1"
     ports:
-      - "3306"
+      - "127.0.0.1:${IMS_DEV_DMS_PORT:-13307}:3306"
     volumes:
       - ./.docker/mysql/data-clubhouse/:/var/lib/mysql
       - ./directory/schema/current.sql:/docker-entrypoint-initdb.d/1.schema.sql

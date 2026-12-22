@@ -129,16 +129,16 @@ export default defineConfig({
 
   /* Run the IMS stack before starting the tests. If something is already
    * serving on :8080 (e.g. your own `make compose/live`), it's reused and
-   * left running; otherwise the compose stack is started and torn down
+   * left running; otherwise the dev stack is started and torn down
    * when the tests finish. */
   webServer: {
     command: 'make -C .. compose/live',
     url: 'http://localhost:8080/ims/api/ping',
     reuseExistingServer: true,
-    /* A cold start may build the docker images and compile the server,
+    /* A cold start may pull the docker images and compile the server,
      * which can take a few minutes. */
     timeout: 300_000,
-    /* `docker compose up` stops its containers on SIGTERM; give it time
+    /* `compose/live` stops its containers on SIGTERM; give it time
      * to do so instead of the default SIGKILL. */
     gracefulShutdown: { signal: 'SIGTERM', timeout: 30_000 },
   },

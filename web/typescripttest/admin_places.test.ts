@@ -517,3 +517,19 @@ test("clearing the event selection drops the event_id query param", async (): Pr
     expect(window.location.search).toBe("");
     expect(window.location.pathname).toBe(adminPlacesPath);
 });
+
+test("switching to an event whose places fail to load drops the previous event's", async (): Promise<void> => {
+    await initAdminPlacesPage(() => jsonResponse({ camp: [{ name: "Camp A", external_data: { name: "Camp A" } }] }));
+    const select = await eventSelect();
+    select.value = "2025";
+    await page.loadPlaces();
+    expect(field("camp-data").value).toContain("Camp A");
+
+    // There's no route for 2024's places, so loading them fails.
+    select.value = "2024";
+    await page.loadPlaces();
+
+    expect(field("camp-data").value).toBe("");
+    expect(document.getElementById("camp-data-label")!.textContent).toBe("Camp JSON Data");
+    expect(document.getElementById("error_text")!.textContent).toContain("Failed to load places");
+});

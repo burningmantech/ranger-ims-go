@@ -680,3 +680,17 @@ test("a new Field Report can't be marked as junk yet", async (): Promise<void> =
     expect(document.getElementById("junk_mark")!.classList.contains("hidden")).toBe(true);
     expect(document.getElementById("junk_banner")!.classList.contains("hidden")).toBe(true);
 });
+
+test("double-clicking the create-incident button creates one incident", async (): Promise<void> => {
+    const mock = await initFieldReportPage();
+    const button = document.getElementById("create_incident") as HTMLButtonElement;
+
+    button.click();
+    button.click();
+    expect(button.disabled).toBe(true);
+
+    await vi.waitFor((): void => {
+        expect(button.disabled).toBe(false);
+    });
+    expect(postedBodies(mock, `/ims/api/events/${eventName}/incidents`)).toHaveLength(1);
+});

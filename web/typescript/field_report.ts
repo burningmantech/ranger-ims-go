@@ -33,7 +33,7 @@ const el = {
     fieldReportSummary: ims.typedElement("field_report_summary", HTMLInputElement),
     incidentNumber: ims.typedElement("incident_number", HTMLInputElement),
     incidentNumberLink: ims.typedElement("incident_number_link", HTMLAnchorElement),
-    createIncident: ims.typedElement("create_incident", HTMLElement),
+    createIncident: ims.typedElement("create_incident", HTMLButtonElement),
     verboseInstructions: ims.typedElement("verboseInstructions", HTMLDetailsElement),
 
     historyCheckbox: ims.typedElement("history_checkbox", HTMLInputElement),
@@ -397,6 +397,19 @@ export async function editSummary(): Promise<void> {
 //
 
 export async function makeIncident(): Promise<void> {
+    // A second click mustn't make a second Incident.
+    if (el.createIncident.disabled) {
+        return;
+    }
+    el.createIncident.disabled = true;
+    try {
+        await makeIncidentNow();
+    } finally {
+        el.createIncident.disabled = false;
+    }
+}
+
+async function makeIncidentNow(): Promise<void> {
     // Create the new incident
     const incidentsURL = ims.urlReplace(url_incidents);
 

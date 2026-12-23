@@ -279,7 +279,12 @@ export class MockFlatpickr {
 
     setDate(date: Date | string | Date[], triggerChange: boolean, _format?: string): void {
         const first = Array.isArray(date) ? date[0]! : date;
-        const parsed = first instanceof Date ? first : (this.config.parseDate?.(first, "") ?? new Date(first));
+        const parsed = first instanceof Date ? first : this.config.parseDate?.(first, "");
+        // Like the real flatpickr, unparseable input leaves nothing selected.
+        if (parsed == null) {
+            this.clear(triggerChange);
+            return;
+        }
         this.selectedDates = [parsed];
         this.altInput.value = this.config.formatDate?.(parsed, this.config.altFormat ?? "") ?? parsed.toISOString();
         if (triggerChange) {

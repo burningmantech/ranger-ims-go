@@ -92,6 +92,7 @@ func needsLicense(repo *os.Root, filename string) bool {
 			return false
 		}
 	}
+	must(scanner.Err())
 	return true
 }
 

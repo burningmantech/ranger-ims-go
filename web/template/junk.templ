@@ -16,19 +16,36 @@
 
 package template
 
-// JunkTitle is a record page's heading, alongside the button that marks the
-// record as junk. JunkBanner is shown once it is. See initJunkControls in ims.ts.
+// JunkTitle is a record page's heading, alongside a "⋯" menu of rarely needed
+// actions, which for now is just marking the record as junk. JunkBanner is shown
+// once it is. See initJunkControls in ims.ts.
 templ JunkTitle(title, noun string) {
 <div class="d-flex justify-content-between align-items-center">
   <h1 id="doc-title">{ title }</h1>
-  <button
-          id="junk_mark"
-          type="button"
-          class="btn btn-sm btn-outline-danger junk-toggle no-print hidden"
-          title={ "For when this " + noun + " was created by mistake, or duplicates another. It stays, but is hidden from lists and search." }
-  >
-    Mark as Junk
-  </button>
+  <div id="record_menu" class="junk-toggle no-print hidden">
+    <button
+            id="record_menu_toggle"
+            type="button"
+            class="btn btn-sm text-body-secondary"
+            title="More actions"
+            aria-label="More actions"
+            popovertarget="record_menu_items"
+    >
+      ⋯
+    </button>
+    <ul id="record_menu_items" class="dropdown-menu" popover>
+      <li>
+        <button
+                id="junk_mark"
+                type="button"
+                class="dropdown-item text-danger"
+                title={ "For when this " + noun + " was created by mistake, or duplicates another. It stays, but is hidden from lists and search." }
+        >
+          🗑️ Mark as Junk
+        </button>
+      </li>
+    </ul>
+  </div>
 </div>
 }
 

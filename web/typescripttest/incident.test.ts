@@ -2912,9 +2912,10 @@ test("Mark as Junk asks first, then marks the Incident as junk", async (): Promi
     const mock = await initIncidentPage();
     const incidentUrl = `/ims/api/events/${eventName}/incidents/1`;
     const banner = document.getElementById("junk_banner")!;
+    const recordMenu = document.getElementById("record_menu")!;
     const markButton = document.getElementById("junk_mark")!;
     expect(banner.classList.contains("hidden")).toBe(true);
-    expect(markButton.classList.contains("hidden")).toBe(false);
+    expect(recordMenu.classList.contains("hidden")).toBe(false);
 
     markButton.click();
     await answerDialog("cancel");
@@ -2927,7 +2928,7 @@ test("Mark as Junk asks first, then marks the Incident as junk", async (): Promi
         expect(banner.classList.contains("hidden")).toBe(false);
     });
     expect(postedBodies(mock, incidentUrl)).toContainEqual({ junk: true, number: 1 });
-    expect(markButton.classList.contains("hidden")).toBe(true);
+    expect(recordMenu.classList.contains("hidden")).toBe(true);
 });
 
 test("Not Junk on a junk Incident's banner unmarks it", async (): Promise<void> => {
@@ -2935,7 +2936,7 @@ test("Not Junk on a junk Incident's banner unmarks it", async (): Promise<void> 
     const mock = await initIncidentPage();
     const banner = document.getElementById("junk_banner")!;
     expect(banner.classList.contains("hidden")).toBe(false);
-    expect(document.getElementById("junk_mark")!.classList.contains("hidden")).toBe(true);
+    expect(document.getElementById("record_menu")!.classList.contains("hidden")).toBe(true);
 
     serverIncident.junk = false;
     document.getElementById("junk_unmark")!.click();
@@ -2943,7 +2944,7 @@ test("Not Junk on a junk Incident's banner unmarks it", async (): Promise<void> 
         expect(banner.classList.contains("hidden")).toBe(true);
     });
     expect(postedBodies(mock, `/ims/api/events/${eventName}/incidents/1`)).toContainEqual({ junk: false, number: 1 });
-    expect(document.getElementById("junk_mark")!.classList.contains("hidden")).toBe(false);
+    expect(document.getElementById("record_menu")!.classList.contains("hidden")).toBe(false);
 });
 
 test("junk field reports and visits aren't offered for attaching, and attached ones are badged", async (): Promise<void> => {

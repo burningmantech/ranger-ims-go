@@ -23,10 +23,14 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
+	"runtime"
 	"syscall"
+	"time"
 
 	"github.com/burningmantech/ranger-ims-go/lib/dotenv"
 )
@@ -48,6 +52,10 @@ func run() error {
 	err = configureEnv()
 	if err != nil {
 		return fmt.Errorf("[configureEnv]: %w", err)
+	}
+	err = preferRootlessDocker()
+	if err != nil {
+		return fmt.Errorf("[preferRootlessDocker]: %w", err)
 	}
 
 	// Outlive the first signal, so that the databases get stopped.
@@ -124,6 +132,32 @@ func configureEnv() error {
 		if err != nil {
 			return fmt.Errorf("[Setenv] %v: %w", k, err)
 		}
+	}
+	return nil
+}
+
+// preferRootlessDocker points the docker CLI at the user's rootless Docker daemon,
+// if one is running, unless the environment already picks a daemon.
+func preferRootlessDocker() error {
+	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
+	if runtime.GOOS != "linux" || runtimeDir == "" ||
+		os.Getenv("DOCKER_HOST") != "" || os.Getenv("DOCKER_CONTEXT") != "" {
+		return nil
+	}
+	// Dial it, since a daemon that crashed leaves its socket file behind.
+	socket := filepath.Join(runtimeDir, "docker.sock")
+	// #nosec G704: it's the developer's own environment
+	conn, err := net.DialTimeout("unix", socket, time.Second)
+	if err != nil {
+		// No rootless daemon, so leave the choice to the docker CLI.
+		return nil //nolint:nilerr
+	}
+	_ = conn.Close()
+	// #nosec G706: as above
+	log.Printf("Using the rootless Docker daemon at %v", socket)
+	err = os.Setenv("DOCKER_HOST", "unix://"+socket)
+	if err != nil {
+		return fmt.Errorf("[Setenv]: %w", err)
 	}
 	return nil
 }

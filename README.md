@@ -39,6 +39,9 @@ read that instead of the `/.env` used when you run `ims serve` directly — the 
 can't collide. Edit `.env.dev` (gitignored) to override defaults. The databases are stopped
 when you stop the server with Ctrl+C. The code behind this is `bin/dev/dev.go`.
 
+On Linux, this uses your [rootless Docker](https://docs.docker.com/engine/security/rootless/)
+daemon if one is running, unless `DOCKER_HOST` or `DOCKER_CONTEXT` is set.
+
 ## Run IMS locally with MariaDB
 
 1. Have a local MariaDB server running. An empty database is fine, as the IMS program will

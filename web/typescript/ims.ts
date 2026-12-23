@@ -3738,7 +3738,21 @@ export function newFlatpickr(
     selector: string|Node, altInputId: string, onChange: FlatpickrEventFunc,
     startAtNow?: boolean, dialog?: HTMLDialogElement,
 ): Flatpickr {
-    const fp = newFlatpickrInternal(selector, {
+    let fp: Flatpickr|undefined;
+    // flatpickr takes unparseable input as clearing the date. Give it the date
+    // it already has instead, so that a typo doesn't erase a saved time.
+    const parseDate = (input: string, _format: string): Date|undefined => {
+        const parsed = parsePickerInput(input);
+        if (parsed != null || input.trim() === "" || fp == null) {
+            return parsed;
+        }
+        if (fp.altInput != null) {
+            controlHasError(fp.altInput);
+        }
+        setErrorMessage(`Couldn't read "${input}" as a date and time, so it wasn't saved. Try a format like "2026-08-25 15:00".`);
+        return fp.selectedDates[0];
+    };
+    const picker = newFlatpickrInternal(selector, {
         ...(dialog == null ? {} : {appendTo: dialog, position: positionCalendarInDialog}),
         altInput: true,
         altFormat: pickerAltFormat,
@@ -3746,7 +3760,7 @@ export function newFlatpickr(
         allowInput: true,
         dateFormat: pickerDateFormat,
         formatDate: formatPickerDate,
-        parseDate: (input: string, _format: string): Date|undefined => parsePickerInput(input),
+        parseDate: parseDate,
         time_24hr: true,
         minuteIncrement: 1,
         now: toPickerDate(new Date()),
@@ -3775,17 +3789,18 @@ export function newFlatpickr(
             instance.setDate(instance.altInput!.value, true, instance.config.altFormat!);
         },
     });
+    fp = picker;
     if (dialog != null) {
         // The calendar is fixed to the viewport, so it has to follow its input
         // when the dialog's content scrolls. Scroll events don't bubble, hence
         // the capture.
         dialog.addEventListener("scroll", (): void => {
-            if (fp.isOpen) {
-                positionCalendarInDialog(fp);
+            if (picker.isOpen) {
+                positionCalendarInDialog(picker);
             }
         }, true);
     }
-    return fp;
+    return picker;
 }
 
 // Places the calendar of a picker inside a modal <dialog>. A calendar at the

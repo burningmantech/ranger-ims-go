@@ -245,6 +245,11 @@ export async function loadPlaces(): Promise<void> {
         if (field.apiImport) {
             field.apiImport.statusEl.textContent = "";
         }
+        // Drop the previous event's places right away. If this event's fail to
+        // load, saving would otherwise write the previous event's to this one.
+        field.dataEl.value = "";
+        field.labelEl.textContent = field.labelText;
+        loadedCounts.delete(field.placeType);
     }
     if (!eventName) {
         return;

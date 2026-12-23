@@ -401,8 +401,9 @@ async function sendEditsNow(edits: ims.Visit): Promise<{err:string|null}> {
     let url = ims.urlReplace(url_visits);
 
     if (number == null) {
-        // We're creating a new visit. Assume the guest checked in now.
-        edits.arrival_time = new Date().toISOString();
+        // We're creating a new visit. Assume the guest checked in now, unless
+        // the arrival time is what's being set.
+        edits.arrival_time ??= new Date().toISOString();
     } else {
         // We're editing an existing visit.
         edits.number = number;

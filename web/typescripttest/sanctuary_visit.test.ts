@@ -1205,3 +1205,29 @@ test("a Visit can be marked as junk, and unmarked from its banner", async (): Pr
     });
     expect(postedBodies(mock, `${visitsUrl}/2`)).toEqual([{ junk: true, number: 2 }, { junk: false, number: 2 }]);
 });
+
+test("a new visit created by picking its arrival time keeps that time", async (): Promise<void> => {
+    window.history.replaceState(null, "", `/ims/app/events/${eventName}/visits/new`);
+    const mock = await initVisitPage(newVisitRoutes(() =>
+        new Response(null, { status: 201, headers: { "IMS-Visit-Number": "2" } })));
+
+    flatpickrFor("arrival_time").setDate(new Date(2025, 7, 25, 5, 0), true);
+
+    await vi.waitFor((): void => {
+        expect(postedBodies(mock, visitsUrl)).toEqual([{ arrival_time: "2025-08-25T12:00:00.000Z" }]);
+    });
+});
+
+test("an unparseable arrival time keeps the stored one and shows an error", async (): Promise<void> => {
+    serverVisit.arrival_time = "2025-08-25T12:00:00Z";
+    const mock = await initVisitPage();
+    const picker = flatpickrFor("arrival_time");
+    const shown = picker.altInput.value;
+
+    mock.mockClear();
+    picker.setDate("2025-08-25 3pm", true);
+
+    expect(postedBodies(mock, `${visitsUrl}/2`)).toEqual([]);
+    expect(picker.altInput.value).toBe(shown);
+    expect(document.getElementById("error_text")!.textContent).toContain("2025-08-25 3pm");
+});

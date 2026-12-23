@@ -1187,6 +1187,7 @@ test("a remove button outside any Ranger's row sends nothing", async (): Promise
 test("a Visit can be marked as junk, and unmarked from its banner", async (): Promise<void> => {
     const mock = await initVisitPage();
     const banner = document.getElementById("junk_banner")!;
+    const recordMenu = document.getElementById("record_menu")!;
     const markButton = document.getElementById("junk_mark")!;
     expect(banner.classList.contains("hidden")).toBe(true);
 
@@ -1196,7 +1197,7 @@ test("a Visit can be marked as junk, and unmarked from its banner", async (): Pr
     await vi.waitFor((): void => {
         expect(banner.classList.contains("hidden")).toBe(false);
     });
-    expect(markButton.classList.contains("hidden")).toBe(true);
+    expect(recordMenu.classList.contains("hidden")).toBe(true);
 
     serverVisit.junk = false;
     document.getElementById("junk_unmark")!.click();

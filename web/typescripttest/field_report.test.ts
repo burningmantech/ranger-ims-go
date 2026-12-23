@@ -641,9 +641,10 @@ test("the Go to... modal opens on this page's Field Report type", async (): Prom
 test("Mark as Junk asks first, then marks the Field Report as junk", async (): Promise<void> => {
     const mock = await initFieldReportPage();
     const banner = document.getElementById("junk_banner")!;
+    const recordMenu = document.getElementById("record_menu")!;
     const markButton = document.getElementById("junk_mark")!;
     expect(banner.classList.contains("hidden")).toBe(true);
-    expect(markButton.classList.contains("hidden")).toBe(false);
+    expect(recordMenu.classList.contains("hidden")).toBe(false);
 
     markButton.click();
     expect(await answerDialog("cancel")).toContain("Mark this Field Report as junk?");
@@ -656,7 +657,7 @@ test("Mark as Junk asks first, then marks the Field Report as junk", async (): P
         expect(banner.classList.contains("hidden")).toBe(false);
     });
     expect(postedBodies(mock, `${frUrl}/7`)).toEqual([{ junk: true, number: 7 }]);
-    expect(markButton.classList.contains("hidden")).toBe(true);
+    expect(recordMenu.classList.contains("hidden")).toBe(true);
 });
 
 test("Not Junk on a junk Field Report's banner unmarks it", async (): Promise<void> => {
@@ -677,7 +678,7 @@ test("a new Field Report can't be marked as junk yet", async (): Promise<void> =
     window.history.replaceState(null, "", `/ims/app/events/${eventName}/field_reports/new`);
     await initFieldReportPage();
 
-    expect(document.getElementById("junk_mark")!.classList.contains("hidden")).toBe(true);
+    expect(document.getElementById("record_menu")!.classList.contains("hidden")).toBe(true);
     expect(document.getElementById("junk_banner")!.classList.contains("hidden")).toBe(true);
 });
 

@@ -3195,6 +3195,9 @@ export function initJunkControls(
     noun: string, sendEdits: (edits: {junk?: boolean|null})=>Promise<{err: string|null}>,
 ): void {
     typedElement("junk_mark", HTMLButtonElement).addEventListener("click", async (): Promise<void> => {
+        // The dialog returns focus to where it was, and this item is about to be
+        // hidden along with its menu.
+        typedElement("record_menu_toggle", HTMLButtonElement).focus();
         const confirmed = await confirmDialog(
             `Mark this ${noun} as junk? It won't be deleted, but it will be hidden from lists and search ` +
             `until it's marked as not junk again.`,
@@ -3210,10 +3213,10 @@ export function initJunkControls(
 }
 
 // drawJunk shows whether a record is junk. A record that hasn't been created
-// yet can't be marked.
+// yet can't be marked. The menu holds only that, so the whole menu is hidden.
 export function drawJunk(number: number|null|undefined, junk: boolean|null|undefined): void {
     typedElement("junk_banner", HTMLElement).classList.toggle("hidden", junk !== true);
-    typedElement("junk_mark", HTMLElement).classList.toggle("hidden", number == null || junk === true);
+    typedElement("record_menu", HTMLElement).classList.toggle("hidden", number == null || junk === true);
 }
 
 //

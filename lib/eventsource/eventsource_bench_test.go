@@ -92,6 +92,9 @@ func benchmarkFanout(b *testing.B, n int) {
 					received[i].Add(1)
 				}
 			}
+			if sc.Err() != nil {
+				b.Error(sc.Err())
+			}
 			dropped.Store(true)
 		}()
 	}

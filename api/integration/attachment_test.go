@@ -21,8 +21,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"mime"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
@@ -698,6 +700,14 @@ func subscribeToEventSource(ctx context.Context, t *testing.T, srv testServer, j
 			select {
 			case w.seen <- parsed:
 			default:
+			}
+		}
+		err := scanner.Err()
+		if err != nil {
+			// ErrClosed is pretty much expected, since the test closes the connection, then there's
+			// nothing left for the Scanner to read.
+			if !errors.Is(err, net.ErrClosed) {
+				t.Error(err)
 			}
 		}
 	}()

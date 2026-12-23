@@ -26,6 +26,11 @@
 #    Also note that macOS bind-mounts these data dirs off a case-insensitive
 #    filesystem, which makes MariaDB set lower_case_table_names=2; DDL that is fine
 #    in production can misbehave there (see the note atop store/schema/current.sql).
+# 5. On Linux, bin/dev/dev.go uses your rootless Docker daemon if one is running
+#    (https://docs.docker.com/engine/security/rootless/). Set DOCKER_HOST or DOCKER_CONTEXT
+#    to pick another daemon. Rootless Docker can't use data dirs that were created by a
+#    rootful one ("chown: ... Operation not permitted" in the container's log). When
+#    switching, delete them per (3), which takes `sudo`.
 
 services:
 

@@ -14,7 +14,7 @@ tool (
 require (
 	cel.dev/cel-go v0.33.5 // indirect
 	cel.dev/expr v0.27.0 // indirect
-	dario.cat/mergo v1.0.2 // indirect
+	dario.cat/mergo v1.1.0 // indirect
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/a-h/parse v0.0.42 // indirect
@@ -41,7 +41,7 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
-	github.com/jackc/pgx/v5 v5.13.0 // indirect
+	github.com/jackc/pgx/v5 v5.14.1 // indirect
 	github.com/jackc/puddle/v2 v2.2.4 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
@@ -51,15 +51,15 @@ require (
 	github.com/mackerelio/go-osstat v0.2.9 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/microsoft/TypeScript/tsc v0.0.0-20261218193212-fa381208a351 // indirect
+	github.com/microsoft/TypeScript/tsc v0.0.0-20261223153937-89f33179f436 // indirect
 	github.com/natefinch/atomic v1.0.1 // indirect
-	github.com/ncruces/go-sqlite3 v0.39.0 // indirect
+	github.com/ncruces/go-sqlite3 v0.39.1 // indirect
 	github.com/ncruces/go-sqlite3-wasm/v6 v6.9.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/pelletier/go-toml v1.9.5 // indirect
 	github.com/riza-io/grpc-go v0.2.0 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
-	github.com/sourcegraph/go-diff v0.13.0 // indirect
+	github.com/sourcegraph/go-diff v0.14.1 // indirect
 	github.com/spf13/afero v1.16.1 // indirect
 	github.com/spf13/cobra v1.10.2 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
@@ -68,7 +68,7 @@ require (
 	github.com/sqlc-dev/marino v0.4.0 // indirect
 	github.com/sqlc-dev/meyer v0.1.3 // indirect
 	github.com/sqlc-dev/oliphant v0.2.1 // indirect
-	github.com/sqlc-dev/sqlc v1.31.2-0.20261209144432-2f3020603c46 // indirect
+	github.com/sqlc-dev/sqlc v1.32.0 // indirect
 	github.com/sqlc-dev/teesql v1.2.0 // indirect
 	github.com/sqlc-dev/zetajones v0.3.0 // indirect
 	github.com/stretchr/objx v0.5.3 // indirect
@@ -97,7 +97,7 @@ require (
 	golang.org/x/vuln v1.11.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261221170044-6871568f69e5 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5 // indirect
-	google.golang.org/grpc v1.87.0-dev // indirect
+	google.golang.org/grpc v1.88.0-dev // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

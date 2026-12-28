@@ -70,14 +70,14 @@ func main() {
 		))
 	}
 	// https://cdn.datatables.net/#Release
-	datatablesVersion := "3.1.6"
+	datatablesVersion := "3.1.8"
 	{
 		datatablesDir := mustMakeSubRoot(staticExtRoot, "datatables")
 		defer logClose(datatablesDir)
 		g.Go(existOrFetch(groupCtx, datatablesDir,
 			"dataTables.min.js",
 			"https://cdn.datatables.net/"+datatablesVersion+"/js/dataTables.min.js",
-			"sha384-rVfYp8STHLI/DT3kKVVklJV5zZ6ftcylQbUjoULxlqrbHGJeZe9YcPLFMm10o2iM",
+			"sha384-db9oumPM423EegB6BjeUhpz9Z4frvJn1awTYn6d+g4tWBZR2yCZJapTLThWOLHCd",
 		))
 		g.Go(existOrFetch(groupCtx, datatablesDir,
 			"dataTables.bootstrap5.min.js",
@@ -87,7 +87,7 @@ func main() {
 		g.Go(existOrFetch(groupCtx, datatablesDir,
 			"dataTables.bootstrap5.min.css",
 			"https://cdn.datatables.net/"+datatablesVersion+"/css/dataTables.bootstrap5.min.css",
-			"sha384-OZKa6QSlaaq/LGR1sBFkYhC0c/nacIFh1chsblhDUxggC9Zb0XLEEMs95i1Kydnt",
+			"sha384-U1pNamJDNTDR1CY4/ixpnaNtmTulyvABwnl1xRvbdzOyDQMfgYHlUlB31n3D6+y0",
 		))
 	}
 	// https://cdn.jsdelivr.net/npm/flatpickr/dist/

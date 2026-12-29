@@ -36,8 +36,8 @@ make run/live       # live reload with air, against your .env
 ./ranger-ims-go serve
 ```
 
-The compose targets create and use `.env.dev` / `.env.quickstart` (gitignored, copied from the
-`.example` files), so they never collide with the `.env` used by `serve`. The seed data is
+`make compose/live` creates and uses `.env.dev` (gitignored, copied from `.env.dev.example`), so it never
+collides with the `.env` used by `serve`. The seed data is
 `store/fakeimsdb/seed.sql` and `directory/fakeclubhousedb/seed.sql`.
 
 ## Testing
@@ -181,7 +181,7 @@ An empty upstream response is rejected so a mistyped year can't wipe an event's 
   directory with the same handle.
 - Browsers get the token in an `HttpOnly`, `SameSite=Strict` `__Host-ims_access_token` cookie
   (`lib/authz/cookie.go`) and their JavaScript never sees it. `IMS_INSECURE_COOKIES=true` (dev only, set
-  by the compose stacks) uses a plain `ims_access_token` over HTTP instead.
+  by `make compose/live`) uses a plain `ims_access_token` over HTTP instead.
 - Other clients send `"token_in_body": true` to `POST /ims/api/auth` and use `Authorization: Bearer`,
   which wins over the cookie. Other `Authorization` schemes are ignored.
 - Every `/ims/api` route goes through `RejectCrossOrigin`, and the cookie is refused on requests whose

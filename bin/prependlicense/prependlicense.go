@@ -101,11 +101,11 @@ func addLicense(repo *os.Root, filename string) {
 	contents, err := repo.ReadFile(filename)
 	must(err)
 
-	// Open and truncate the  file.
+	// Open and truncate the file.
 	f, err := repo.Create(filename)
 	must(err)
 
-	// WriteResponse the header, then the original file contents.
+	// Write the header, then the original file contents.
 	_, err = f.WriteString(doubleSlashLicense)
 	must(err)
 	scanner := bufio.NewScanner(bytes.NewReader(contents))

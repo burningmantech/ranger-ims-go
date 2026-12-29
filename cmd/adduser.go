@@ -127,7 +127,6 @@ func addUser(ctx context.Context, opts addUserOptions, std stdio) error {
 	if err != nil {
 		return err
 	}
-	// These go to stderr, as cobra's cmd.Printf did.
 	if created {
 		_, _ = fmt.Fprintf(std.err, "Created user %v\n", opts.handle)
 	} else {

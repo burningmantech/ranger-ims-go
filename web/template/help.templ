@@ -113,7 +113,7 @@ templ Help(deployment, versionName, versionRef string) {
   <li><strong>IMS logo</strong>: goes to the Incidents list for the event you're in, or to the home page when you're not in an event.</li>
   <li><strong>Event picker</strong>: a dropdown showing the current event (usually the year). Use it to switch between events.</li>
   <li><strong>Incidents, Field Reports, Sanctuary Visits, Places</strong>: links to the main pages for the selected event, with the one you're on highlighted. On a narrow screen the two longest labels shorten to "FRs" and "Sanc".</li>
-  <li><strong>Theme toggle</strong>: the half-circle icon switches between light mode, dark mode, and matching your device. The same choice is available on the <a href="/ims/app/settings">Settings page</a>.</li>
+  <li><strong>Theme toggle</strong>: the sun or moon icon switches between light mode and dark mode. The same choice is available on the <a href="/ims/app/settings">Settings page</a>.</li>
   <li><strong>Your handle</strong>: a menu with links to the Admin pages (administrators only), Home, the <a href="/ims/app/search">Search page</a>, the <a href="/ims/app/settings">Settings page</a>, this Help page, and Log out.</li>
 </ul>
 
@@ -143,7 +143,6 @@ templ Help(deployment, versionName, versionRef string) {
 <p>You can narrow down the list with the controls above the table:</p>
 <ul>
   <li><strong>State filter</strong>: show All, Open (anything not closed), Active (new, dispatched, or on scene), or On Hold Incidents.</li>
-  <li><strong>Days filter</strong>: show only Incidents modified recently.</li>
   <li><strong>Types filter</strong>: show only Incidents with particular Incident Types.</li>
   <li><strong>Rows</strong>: how many rows to show per page.</li>
   <li><strong>Search box</strong>: filters the list as you type. Typing an Incident number and pressing <kbd>Enter</kbd> jumps straight to that Incident.</li>
@@ -186,7 +185,7 @@ templ Help(deployment, versionName, versionRef string) {
   <strong>Add</strong> dropdown, which lists the available Field Reports and Visits (grouped
   into ones not yet attached and ones already attached). Once attached, the record's entries
   are folded into the Incident's entries, and the two records point at each other. Click the
-  <strong>X</strong> next to an attached record to detach it. Attaching a Field Report needs
+  <strong>X</strong> next to an attached record to detach it. Attaching a Field Report or Visit needs
   write access to Incidents, which is why Reporters, who can write their own Field Reports,
   don't attach them themselves.
 </p>
@@ -221,7 +220,7 @@ templ Help(deployment, versionName, versionRef string) {
   Press <kbd>Enter</kbd> to make the links. Linking is mutual: the other Incident gets a link
   back to this one, and a note is added to its entries recording the link, so people reading
   either Incident can see the connection. To remove a link, click the <strong>X</strong> next
-  to it. You can only link to events you're allowed to read; if you don't have read access to
+  to it. If you don't have read access to
   a linked Incident's event, you'll still see the link but not its summary.
 </p>
 
@@ -288,7 +287,8 @@ templ Help(deployment, versionName, versionRef string) {
 <p>
   If a Visit relates to a regular Incident, enter the Incident's number in the
   <strong>IMS #</strong> field at the top of the Visit; the two records then link to each
-  other, and the IMS # becomes a clickable link to that Incident. The Visit page also has an
+  other, and the IMS # becomes a clickable link to that Incident. Changing that field needs write
+  access to Incidents. The Visit page also has an
   <strong>Instructions</strong> section at the top; expand it for guidance specific to that
   page. Editing Visits is limited to the Sanctuary team and other Visit Writers (see
   <a href="#roles">Who can see and do what</a>).
@@ -486,6 +486,9 @@ templ Help(deployment, versionName, versionRef string) {
     its <strong>Map URL</strong> (the map linked from Incidents and Places) and its
     <strong>Normalize Addresses</strong> setting (see
     <a href="#addresses">How addresses are tidied up</a>), both of which take effect right away.
+    It's also where to mark the one <strong>Active Event</strong>, which the home page links to,
+    and to set the times until which camp locations, art locations, and the map link are hidden
+    from everyone but administrators.
   </li>
   <li>
     <strong>Incident Types</strong>: manage the list of Incident Types Rangers can apply to
@@ -498,6 +501,10 @@ templ Help(deployment, versionName, versionRef string) {
     and saved on its own, so you can update camps without touching art. Where a Burning Man API
     key is configured, camps, art, and mutant vehicles can instead be pulled straight from the
     Burning Man API for a chosen year. This is what powers location suggestions on Incidents.
+  </li>
+  <li>
+    <strong>Event Day Names</strong>: name particular days of an event, such as "Man Burn". IMS
+    shows a day's name with its date, such as before the timestamps of that day's entries.
   </li>
   <li>
     <strong>User Directory</strong>: manage IMS's own users, teams, and positions, including
@@ -516,8 +523,9 @@ templ Help(deployment, versionName, versionRef string) {
     Client mistakes (bad requests, missing records, denied permissions) aren't recorded here.
   </li>
   <li>
-    <strong>Server Debugging Details</strong>: technical server information (build info, runtime
-    metrics, and a manual garbage-collection button) for the Tech Cadre when diagnosing problems.
+    <strong>Server Debugging Details</strong>: technical server information (build info,
+    configuration, database details, profiling, runtime metrics, and a manual garbage-collection
+    button) for the Tech Cadre when diagnosing problems.
   </li>
 </ul>
 

@@ -88,7 +88,7 @@ func (c *S3Client) GetObject(ctx context.Context, bucketName, objectName string)
 	}
 	defer shut(output.Body)
 	// This reads the whole object in memory, which isn't ideal, but it lets us use the
-	// http.ServeContent(..) in attachments.go, which requires an io.ReadSeeker.
+	// http.ServeContent(..) in api/attachment.go, which requires an io.ReadSeeker.
 	// In an ideal world, we'd just stream the object to the IMS API client.
 	//
 	// TODO: stop holding the whole object (up to the upload limit) in memory for

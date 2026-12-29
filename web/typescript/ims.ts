@@ -464,7 +464,7 @@ function renderCommonPageItems(authInfo: AuthInfo): void {
         hide(".if-admin");
     }
 
-    // Set the active event in the navbar, show "Incidents" and "Field Report" buttons
+    // Set the current event in the navbar, and show the links to its pages
     const event: string|null = pathIds.eventName;
     if (event != null) {
         const eventLabel = typedElement("nav-event-id", HTMLElement);
@@ -1808,8 +1808,8 @@ export function reportEntryEdited(): void {
 }
 
 // The error callback for a report entry strike call.
-// This function is designed to work from either the incident
-// or the field report page.
+// This function is designed to work from the incident,
+// field report, or visit page.
 function onStrikeError(err: string): void {
     const message = `Failed to set report entry strike status: ${err}`;
     console.log(message);
@@ -1817,7 +1817,7 @@ function onStrikeError(err: string): void {
 }
 
 // This is the function to call when a report entry is successfully stricken.
-// We need to be able to call either the incident.ts version or the field_report.ts
+// We need to be able to call the incident.ts, field_report.ts, or sanctuary_visit.ts
 // version, depending on the current page in scope. The ims.ts TypeScript file should
 // not depend on those files (lest there be a circular dependency), so we let those
 // files register their functions here instead.
@@ -1869,7 +1869,7 @@ async function setStrikeVisitEntry(visitNumber: number, reportEntryId: number, s
 }
 
 // This is the function to call when edits are being sent to the server.
-// We need to be able to call either the incident.ts version or the field_report.ts
+// We need to be able to call the incident.ts, field_report.ts, or sanctuary_visit.ts
 // version, depending on the current page in scope. The ims.ts TypeScript file should
 // not depend on those files (lest there be a circular dependency), so we let those
 // files register their functions here instead.

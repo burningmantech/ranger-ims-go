@@ -35,7 +35,7 @@ async function login(page: Page): Promise<void> {
 }
 
 async function adminPage(page: Page): Promise<void> {
-  // A click on a just-opened Bootstrap dropdown's item can be swallowed if
+  // A click on a just-opened dropdown's item can be swallowed if
   // the menu gets repositioned between Playwright's hit-test and the actual
   // event dispatch, in which case no navigation happens (seen as a flake on
   // Mobile Safari). Bound each step and retry the whole sequence until we

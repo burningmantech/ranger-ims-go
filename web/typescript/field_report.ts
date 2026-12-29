@@ -150,7 +150,7 @@ async function loadFieldReport(): Promise<{err: string|null}> {
         // First time here.  Use page JavaScript initial value.
         number = ims.pathIds.fieldReportNumber??null;
     } else {
-        // We have an incident already.  Use that number.
+        // We have a field report already.  Use that number.
         number = fieldReport.number??null;
     }
 

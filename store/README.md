@@ -17,7 +17,7 @@ update `SCHEMA_INFO` set `VERSION` = 3;
 ```
 
 After that, you must change the `current.sql` file to reflect your changes as well. Again, minimally, you must
-find the `SCHEMA_INFO` update line near the top and change the schema version.
+find the `insert into SCHEMA_INFO` line near the top and change the schema version.
 
 Once you've made your changes to your migration file and `current.sql`, make sure the migration test in
 `store/integration` passes, via `go test ./store/integration`.

@@ -25,7 +25,7 @@ type Person struct {
 	DirectoryID int64  `json:"directory_id,omitzero"`
 }
 
-// OnDutyRanger is a Ranger who is signed in to a position right now.
+// OnDutyRanger is a Ranger who was signed in to a position at the requested time.
 type OnDutyRanger struct {
 	Handle   string `json:"handle"`
 	Position string `json:"position"`

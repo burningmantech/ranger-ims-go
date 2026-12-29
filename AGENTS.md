@@ -142,10 +142,11 @@ precondition. It covers only the record's own columns. Report entries, rosters, 
 and field-report/visit assignment live in other tables, and set-valued fields change one member at a time through their
 own endpoints, so concurrent writers can't undo each other.
 
-**Junk, not deletion.** Nothing is ever deleted. A record made by mistake gets `"junk": true` through
-the normal edit endpoint, which logs a system entry. Event-wide lists still return junk items, flagged,
-and the list pages hide them client-side (`initJunkFilter` in `ims.ts`). Cross-event search skips them
-unless `junk=true`.
+**Junk, not deletion.** Records are never deleted, except along with their whole Event, which only works
+where `IMS_EVENT_DELETION_ENABLED` is on (dev and staging). A record made by mistake gets `"junk": true`
+through the normal edit endpoint, which logs a system entry. Event-wide lists still return junk items,
+flagged, and the list pages hide them client-side (`initJunkFilter` in `ims.ts`). Cross-event search skips
+them unless `junk=true`.
 
 **Lists don't carry content.** The event-wide lists (`GET .../incidents`, `.../field_reports`,
 `.../visits`) return slimmed list items (`IncidentListItem` etc.) with no report entries, so that

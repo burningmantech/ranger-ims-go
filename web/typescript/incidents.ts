@@ -37,7 +37,7 @@ let _showOtherType = true;
 // selection: the checkmarks clear, but the table keeps showing all types until
 // a type is actually picked. This is true during that in-between state.
 let _startingFreshTypeSelection = false;
-// these must match values in incidents_template/template.xhtml
+// The "type" values in the page's URL fragment for the type filter's (blank) and (other) items.
 const _blankPlaceholder = "(blank)";
 const _otherPlaceholder = "(other)";
 

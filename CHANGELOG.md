@@ -17,23 +17,50 @@ Each month below should look like the following, using the same ordering for the
 ### Fixed
 
 This page accounts for changes up until:
-https://github.com/burningmantech/ranger-ims-go/commit/359d056
+https://github.com/burningmantech/ranger-ims-go/commit/7c30d6a
 -->
+
+## 2026-12
+
+### Changed
+
+- Moved "Mark as Junk" from a red button at the top of the Incident, Field Report, and Visit pages into a "⋯" menu beside the page heading. https://github.com/burningmantech/ranger-ims-go/commit/6e08fab
+- Sped up the event-wide Incidents, Field Reports, and Visits lists, which no longer fetch every report entry in the event, and use much less memory. This also fixes a query for summaries that could take many seconds on a large event. https://github.com/burningmantech/ranger-ims-go/commit/e602060 https://github.com/burningmantech/ranger-ims-go/commit/0401af5
+- For local development, `make compose/live` now runs the IMS server directly on the host, with only its seeded databases in Docker Compose. It reads its settings from `.env.dev` alone, and on Linux it uses a rootless Docker daemon if one is running. https://github.com/burningmantech/ranger-ims-go/commit/b17adba https://github.com/burningmantech/ranger-ims-go/commit/9c2925a
+
+### Added
+
+- Text in the report entry box when a file is attached now becomes part of the file's report entry, e.g. to describe a photo. https://github.com/burningmantech/ranger-ims-go/commit/6d8e9cd
+- Added an "Include attachments when printing" checkbox to the Incident, Field Report, and Visit pages, which prints images and text files after the record, and lists other attachments by name. https://github.com/burningmantech/ranger-ims-go/commit/7b1b2df
+
+### Removed
+
+- Removed the days filter from the Incidents page, as no one seemed to use it. https://github.com/burningmantech/ranger-ims-go/commit/c1cbd20
+
+### Fixed
+
+- Attaching a Visit or Field Report to an Incident, or detaching one, now requires write access to Incidents. Previously, being able to write the Visit or Field Report was enough. https://github.com/burningmantech/ranger-ims-go/commit/ac79ed0
+- Fixed the arrival time being overwritten with the current time when it was the first thing set on a new Visit. https://github.com/burningmantech/ranger-ims-go/commit/03c0a04
+- Typing an unparseable date into a date-time picker now shows an error and keeps the saved value, rather than clearing it. https://github.com/burningmantech/ranger-ims-go/commit/03c0a04
+- Fixed a double-click on the Field Report page's "create incident" button creating two Incidents. https://github.com/burningmantech/ranger-ims-go/commit/03c0a04
+- Fixed the admin Places page holding on to the previous event's places when a newly selected event's places failed to load, from where they could be saved to the wrong event. https://github.com/burningmantech/ranger-ims-go/commit/03c0a04
+- Kept the on-duty dialog's buttons in view when its list of Rangers is long. https://github.com/burningmantech/ranger-ims-go/commit/1e52992
 
 ## 2026-11
 
 ### Changed
 
-- The Incident and Visit pages' Clubhouse links now go to the Clubhouse server for IMS's deployment (training, staging, or production), like the login page's password reset link. https://github.com/burningmantech/ranger-ims-go/commit/359d056
+- The Incident and Visit pages' Clubhouse links now go to the Clubhouse server for IMS's deployment (training, staging, or production), like the login page's password reset link. https://github.com/burningmantech/ranger-ims-go/commit/1516b6f
 - Report entry timestamps are now shorter, like "Sun, Aug 16 @ 21:38", with the year only when it isn't the current one. The full date is in the timestamp's tooltip. https://github.com/burningmantech/ranger-ims-go/commit/7f5d341
 - Date-time pickers now show and accept the same format as report entry timestamps, preceded by the day's name if it has one. https://github.com/burningmantech/ranger-ims-go/commit/6228fb8
 - Junk records on the list pages are now counted in the table's info line ("including N junk"), with a link to show only the junk records. While they're shown, a notice above the table offers a way back. The junk badge is now red. https://github.com/burningmantech/ranger-ims-go/commit/cc70e7d https://github.com/burningmantech/ranger-ims-go/commit/978586f
 - Switched IMS's database connections to the `READ COMMITTED` transaction isolation level, avoiding deadlocks between concurrent transactions that delete and insert rows on different events. https://github.com/burningmantech/ranger-ims-go/commit/4a35b7c
+- Replaced a few third-party Go libraries (for the command line, `.env` files, and Server-Sent Events) with small in-repo packages. The `healthcheck` command's flag is now `--server-url`, though `--server_url` still works. https://github.com/burningmantech/ranger-ims-go/commit/5e4053f https://github.com/burningmantech/ranger-ims-go/commit/836ba39 https://github.com/burningmantech/ranger-ims-go/commit/4b27358 https://github.com/burningmantech/ranger-ims-go/commit/35cab9b
 
 ### Added
 
 - Added names for particular days of an event (e.g. "Man Burn"), set on the new admin Day Names page. A day's name is shown before the timestamps of report entries written that day, in date tooltips and pickers, and in place of the date in the list tables. https://github.com/burningmantech/ranger-ims-go/commit/755f36c https://github.com/burningmantech/ranger-ims-go/commit/7f5d341 https://github.com/burningmantech/ranger-ims-go/commit/bffdda2
-- Added an "on-duty" dialog to the Incident page for adding Rangers to an Incident, listing who's on duty in the Clubhouse now (or at a chosen time), sorted by position, with pod-mates (including mentor and child pods) grouped together. It links to Cruise Direction for that time. https://github.com/burningmantech/ranger-ims-go/commit/ec00da7 https://github.com/burningmantech/ranger-ims-go/commit/9180554 https://github.com/burningmantech/ranger-ims-go/commit/d11ab3b https://github.com/burningmantech/ranger-ims-go/commit/1100993 https://github.com/burningmantech/ranger-ims-go/commit/ee37b21 https://github.com/burningmantech/ranger-ims-go/commit/359d056
+- Added an "on-duty" dialog to the Incident page for adding Rangers to an Incident, listing who's on duty in the Clubhouse now (or at a chosen time), sorted by position, with pod-mates (including mentor and child pods) grouped together. It links to Cruise Direction for that time. https://github.com/burningmantech/ranger-ims-go/commit/ec00da7 https://github.com/burningmantech/ranger-ims-go/commit/9180554 https://github.com/burningmantech/ranger-ims-go/commit/d11ab3b https://github.com/burningmantech/ranger-ims-go/commit/1100993 https://github.com/burningmantech/ranger-ims-go/commit/ee37b21 https://github.com/burningmantech/ranger-ims-go/commit/1516b6f
 - Added `IMS_DMS_TIME_ZONE` (default `America/Phoenix`), the time zone of the Clubhouse database's zoneless datetimes, so on-duty lookups no longer depend on the database's own clock. https://github.com/burningmantech/ranger-ims-go/commit/203974c
 - Incidents now show the Rangers on their attached, non-junk Visits, in the Incidents list and read-only on the Incident page, and Incident search matches those Rangers' handles. https://github.com/burningmantech/ranger-ims-go/commit/a02c0b5
 - Added admin-only pprof profiling endpoints, linked from the admin debug page, which `IMS_DISABLE_PPROF` turns off. https://github.com/burningmantech/ranger-ims-go/commit/b59e6f9
@@ -95,8 +122,8 @@ https://github.com/burningmantech/ranger-ims-go/commit/359d056
 - Started serving attachment previews and downloads as plain URLs that the browser handles itself, rather than fetching each file into a JavaScript Blob first. https://github.com/burningmantech/ranger-ims-go/pull/812
 - Started reading a user's positions, teams, and on-site/on-duty status from the server's cached directory data rather than from their JWT. Tokens are smaller, and a change to someone's position or team membership now takes effect in IMS without them logging in again. https://github.com/burningmantech/ranger-ims-go/commit/5d59a7c
 - Changed `IMS_TOKEN_LIFETIME` from a number of seconds to a duration string (e.g. `"8h"` or `"604800s"`), consistent with the other duration settings. A bare number is no longer accepted. https://github.com/burningmantech/ranger-ims-go/commit/2a1ee13
-- Replaced the browser's built-in alert and confirm popups, and the Bootstrap modals, with native `<dialog>` elements styled to match the rest of IMS. https://github.com/burningmantech/ranger-ims-go/commit/2d6eb00 https://github.com/burningmantech/ranger-ims-go/commit/11db12f
-- Started showing keyboard shortcuts as keycaps, on the Help page and in each page's shortcut list. On a Mac, `⌘`+`Enter` now adds an entry, as `Ctrl`+`Enter` does elsewhere. https://github.com/burningmantech/ranger-ims-go/commit/a8cf59d
+- Replaced the browser's built-in alert and confirm popups, and the Bootstrap modals, with native `<dialog>` elements styled to match the rest of IMS. https://github.com/burningmantech/ranger-ims-go/commit/eb8494a https://github.com/burningmantech/ranger-ims-go/commit/25b2602
+- Started showing keyboard shortcuts as keycaps, on the Help page and in each page's shortcut list. On a Mac, `⌘`+`Enter` now adds an entry, as `Ctrl`+`Enter` does elsewhere. https://github.com/burningmantech/ranger-ims-go/commit/efd4346
 - Made the Incident page load its data concurrently, as it was always meant to, rather than one request after another. https://github.com/burningmantech/ranger-ims-go/commit/e441841
 - Set the Clubhouse database's connection pool to 20 connections by default, matching the IMS database's. https://github.com/burningmantech/ranger-ims-go/commit/3f58a0c
 
@@ -130,7 +157,7 @@ https://github.com/burningmantech/ranger-ims-go/commit/359d056
 ### Changed
 
 - Dropped the ETag/If-Match handshake that clients used to guard their edits. The server now does the concurrency check itself: it re-reads the record, merges the change, and retries if someone else got there first, so a client no longer has to track a version or handle a "your copy is stale" rejection. Report entries, Ranger rosters, Incident Types, links, and Field Report/Visit assignment live in their own tables, so none of them can clobber (or be clobbered by) an edit to the record's own fields. https://github.com/burningmantech/ranger-ims-go/pull/732
-- Made the IMS logo in the navbar link to the current event's Incidents table, rather than to the home page. The user dropdown also gained a "Home" link (and some emoji). https://github.com/burningmantech/ranger-ims-go/commit/f5409ac
+- Made the IMS logo in the navbar link to the current event's Incidents table, rather than to the home page. The user dropdown also gained a "Home" link (and some emoji). https://github.com/burningmantech/ranger-ims-go/commit/4175083
 - Moved Places out of the user dropdown and up into the navbar, alongside Incidents, Field Reports, and Sanctuary Visits, and gave it the same highlight the others get when you're on that page. "Visits" is now labelled "Sanctuary Visits", and on a narrow screen the two longest labels shorten to "FRs" and "Sanc" so the bar still fits. https://github.com/burningmantech/ranger-ims-go/commit/3c7950d
 - Started opening a Sanctuary Visit's collapsed sections that already have something recorded in them, so an existing Visit's details are visible on arrival rather than behind a click each. A section you close stays closed. https://github.com/burningmantech/ranger-ims-go/commit/3c7950d
 - Started saying "Set role for X" in the change log when a Ranger's role within an Incident or Sanctuary Visit changes, rather than describing it as a removal and re-addition. https://github.com/burningmantech/ranger-ims-go/commit/9ae0919
@@ -174,7 +201,7 @@ https://github.com/burningmantech/ranger-ims-go/commit/359d056
 
 ### Changed
 
-- Improved handling of concurrent edits: a field's contents are no longer replaced while a user is actively editing it (e.g. when someone else changes the same field), and rapid successive edits by one user no longer let a later change stomp an earlier one still in flight. https://github.com/burningmantech/ranger-ims-go/commit/62ac9f1
+- Improved handling of concurrent edits: a field's contents are no longer replaced while a user is actively editing it (e.g. when someone else changes the same field), and rapid successive edits by one user no longer let a later change stomp an earlier one still in flight. https://github.com/burningmantech/ranger-ims-go/commit/b75ff0b
 - Made the web app much friendlier to screen readers and other assistive technology, and started actively testing every page for accessibility problems with axe-core. https://github.com/burningmantech/ranger-ims-go/commit/84f4ff6
 - Reorganized how event permissions are displayed on the Admin Events page, grouping the grants so that they're much easier to read and manage. Rule badges now count matching expressions rather than people, grant dates show as a bare date (with the full datetime on hover), a bare `*` who-expression is spelled out as "(ALL authenticated users)", and a grant's description appears on its own line above its terms. https://github.com/burningmantech/ranger-ims-go/pull/704 https://github.com/burningmantech/ranger-ims-go/pull/707 https://github.com/burningmantech/ranger-ims-go/commit/34c5781
 - Stopped using flatpickr for the date inputs on the Admin Events page. There were enough of them that the page got noticeably slow to render, and it's an admin-only page, so manual datetime entry is a fair trade. https://github.com/burningmantech/ranger-ims-go/pull/703
@@ -194,7 +221,7 @@ https://github.com/burningmantech/ranger-ims-go/commit/359d056
 - Added a help page to IMS, with documentation of how to use the system. https://github.com/burningmantech/ranger-ims-go/commit/bcf2490
 - Added a type filter to the Places table. https://github.com/burningmantech/ranger-ims-go/commit/2b3a74e
 - Added instructions to the Sanctuary Visit page. https://github.com/burningmantech/ranger-ims-go/commit/7451c37
-- Added the ability to delete events, gated behind a flag that is never enabled in production. This lets local/test runs (e.g. Playwright) clean up the events they create. https://github.com/burningmantech/ranger-ims-go/commit/9fe35d5
+- Added the ability to delete events, gated behind a flag that is never enabled in production. This lets local/test runs (e.g. Playwright) clean up the events they create. https://github.com/burningmantech/ranger-ims-go/commit/a63af83
 
 ### Removed
 

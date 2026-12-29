@@ -3,7 +3,7 @@ linters:
   default: all
   disable:
     # Maybe later
-    - canonicalheader  # we'd need to rename X-IMS headers to X-Ims
+    - canonicalheader  # we'd need to rename IMS-* headers to Ims-*
     - cyclop  # many functions are too complex currently
     - depguard  # seems very interesting, but needs setup
     - dupl  # meh
@@ -24,7 +24,7 @@ linters:
     - testpackage  # annoying
     - staticcheck  # annoying and hard to disable: https://github.com/golangci/golangci-lint/issues/741
     - dupword  # annoying
-    - noctx # issues with deadlocks in txns for in-process MySQL
+    - noctx  # we'd need to switch to BeginTx, ListenConfig, etc.
 
     # Uberbonked
     - dogsled  # dumb

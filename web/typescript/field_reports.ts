@@ -87,7 +87,7 @@ async function initFieldReportsPage(): Promise<void> {
             e.preventDefault();
             el.searchInput.focus();
         }
-        // n --> new incident
+        // n --> new field report
         if (e.key.toLowerCase() === "n") {
             el.newFieldReport.click();
         }

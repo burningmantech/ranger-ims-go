@@ -142,10 +142,14 @@ make test/e2e
 
 ```shell
 docker build --tag ranger-ims-go .
-docker run --env-file .env -it -p 80:8080 ranger-ims-go:latest
+docker run --env-file .env -e IMS_HOSTNAME=0.0.0.0 -it -p 80:8080 ranger-ims-go:latest
 ```
 
-or use the quickstart compose stack above (`make compose/quickstart`).
+The `IMS_HOSTNAME` override is there because `.env.example` has the server listen only on
+`localhost`, which inside a container can't be reached from the host. Likewise, a database
+host of `localhost` in your `.env` would mean the container itself.
+
+Or use the quickstart compose stack above (`make compose/quickstart`).
 
 ## Upgrade dependencies
 

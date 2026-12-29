@@ -179,7 +179,7 @@ function initDataTables() {
             "bottomStart": "info",
             "bottomEnd": "paging",
         },
-        // Responsive is too slow to resize when all FRs are shown.
+        // Responsive is too slow to resize when all Visits are shown.
         // Decide on this another day.
         // "responsive": {
         //     "details": false,

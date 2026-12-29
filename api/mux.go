@@ -454,7 +454,7 @@ type ErrorLogger interface {
 // the responseWriter that herr.WriteResponse records onto, and sitting outside
 // RecoverFromPanic is what lets it see panics at all.
 //
-// Unlike the action log, this ignores the per-route logAction flag. Errors from
+// Unlike the action log, this ignores the per-route ActionLogMode. Errors from
 // the quiet read endpoints are exactly the ones worth seeing.
 func RecordErrors(errorLogger ErrorLogger) Adapter {
 	return func(next http.Handler) http.Handler {

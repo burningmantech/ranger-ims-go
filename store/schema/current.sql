@@ -245,8 +245,8 @@ create table `ACTION_LOG` (
     `REFERRER`          varchar(128),
     -- The request's JSON body, i.e. the mutation being performed, or for a
     -- search, its query parameters as JSON. Null for routes that carry no body
-    -- worth keeping: other reads, logins, and attachment uploads. Passwords are
-    -- redacted and oversized bodies are truncated.
+    -- worth keeping: other reads, logins, attachment uploads, and bulk Places
+    -- updates. Passwords are redacted and oversized bodies are truncated.
     `REQUEST_BODY`      text,
 
     -- requestor metadata
@@ -394,8 +394,8 @@ create table DIRECTORY_PERSON (
     ID       bigint       not null auto_increment,
     HANDLE   varchar(128) not null,
     EMAIL    varchar(256),
-    -- An argon2id PHC-format hash. This may also hold a non-PHC placeholder
-    -- string that can never verify, for users who have no password set.
+    -- An argon2id PHC-format hash. For a user who hasn't been given a password
+    -- yet, it's the hash of a random one that nobody knows.
     PASSWORD varchar(256) not null,
     ACTIVE   boolean      not null default true,
     ONSITE   boolean      not null default false,

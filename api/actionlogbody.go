@@ -118,8 +118,8 @@ func redactPasswords(v any) any {
 }
 
 // isJSONContentType reports whether the request declares a JSON body, which is
-// the only kind worth capturing. Attachment uploads aren't logged at all, but
-// this keeps any other multipart body out of the action log too.
+// the only kind worth capturing. Attachment uploads are only logged as metadata,
+// but this keeps any other multipart body out of the action log too.
 func isJSONContentType(r *http.Request) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	return err == nil && strings.EqualFold(mediaType, "application/json")

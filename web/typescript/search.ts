@@ -48,8 +48,7 @@ const resourceLabels: Record<string, string> = {
 
 const minQueryLength = 2;
 
-// e.g. "2025-08-30 @ 18:00", matching the flatpickr fields' display format
-// ("Y-m-d @ H:i"). Results span many years' Events, so unlike the per-event
+// e.g. "2025-08-30 @ 18:00". Results span many years' Events, so unlike the per-event
 // tables, the year matters here.
 function formatCreated(d: Date): string {
     return `${ims.dateISO(d)} @ ${ims.timeHHMM(d)}`;

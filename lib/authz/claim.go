@@ -69,7 +69,8 @@ func (c IMSClaims) RangerHandle() string {
 	return c.Handle
 }
 
-// DirectoryID returns the Clubhouse ID for a Ranger.
+// DirectoryID returns the Ranger's ID in the directory, whether that's the
+// Clubhouse or the IMS-native one.
 // It returns -1 if the ID cannot be determined.
 func (c IMSClaims) DirectoryID() int64 {
 	sub, err := c.GetSubject()

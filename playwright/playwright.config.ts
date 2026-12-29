@@ -24,11 +24,8 @@ import path from 'path';
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
-/* Artifacts live outside the repo on purpose. The dev stack bind-mounts the
- * repo into the container, and Docker Desktop reports host writes under the
- * mount as a nameless event on the mount root, which makes air re-walk and
- * re-watch the whole tree mid-run. Writing test-results and the HTML report
- * elsewhere keeps that churn out of the mount. */
+/* Artifacts live outside the repo, to keep test-results and the HTML report out
+ * of the tree that the dev server's live reloading watches. */
 const artifactsDir = path.join(os.tmpdir(), 'ims-playwright');
 
 /**
@@ -138,7 +135,7 @@ export default defineConfig({
     /* A cold start may pull the docker images and compile the server,
      * which can take a few minutes. */
     timeout: 300_000,
-    /* `compose/live` stops its containers on SIGTERM; give it time
+    /* `compose/live` stops its database containers on SIGTERM; give it time
      * to do so instead of the default SIGKILL. */
     gracefulShutdown: { signal: 'SIGTERM', timeout: 30_000 },
   },

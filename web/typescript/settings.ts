@@ -53,7 +53,7 @@ async function initSettingsPage(): Promise<void> {
     el.preferredTheme.value = window.imsEffectiveTheme();
     el.keyboardShortcuts.checked = ims.keyboardShortcutsEnabled();
 
-    // Keep the select in step with the navbar's theme dropdown.
+    // Keep the select in step with the navbar's theme toggle.
     document.addEventListener("ims:themechange", (e: CustomEvent<ThemeSetting>): void => {
         el.preferredTheme.value = e.detail;
     });

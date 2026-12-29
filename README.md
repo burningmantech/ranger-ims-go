@@ -8,7 +8,7 @@ that occur in Black Rock City.
 1. Clone the repo
 2. Install Go and have `go` on your PATH. https://go.dev/dl
 3. Install Docker Desktop or Docker Engine (https://www.docker.com/). Strictly optional for
-   writing code, but the integration tests, the compose stacks, and the Playwright tests
+   writing code, but the integration tests, `make compose/live`, and the Playwright tests
    all need it.
 4. (Optional: if you want to run the TypeScript or Playwright tests) install Node.js and npm.
    https://nodejs.org/. `make test/e2e` installs Playwright and its browsers for you.
@@ -73,18 +73,7 @@ database. Organizations that don't have a Clubhouse can instead use the
 IMS-native directory, which stores users in the IMS database itself and is
 managed through IMS's admin web UI.
 
-The fastest way to try this is the quickstart compose stack, which runs the
-IMS server and its MariaDB with no Clubhouse anything (see the comments at the
-top of `docker-compose.quickstart.yml` for the full walkthrough):
-
-```shell
-make compose/quickstart
-```
-
-(This copies `.env.quickstart.example` to `.env.quickstart` on first run and runs
-`docker compose --env-file .env.quickstart -f docker-compose.quickstart.yml up --build`.)
-
-To set it up by hand instead:
+To set it up:
 
 1. Set `IMS_DIRECTORY=ims` in your `.env`. The `IMS_DMS_*` (Clubhouse DB)
    settings are then ignored and no Clubhouse database is needed.
@@ -96,6 +85,17 @@ To set it up by hand instead:
 3. Add that handle to `IMS_ADMINS` in `.env` and restart the server.
 4. Log in to the web UI and manage users, teams, and positions at
    `/ims/app/admin/directory`.
+
+You can also use the IMS-native directory with `make compose/live`. Set `IMS_DIRECTORY="ims"`
+and your handle in `IMS_ADMINS` in `.env.dev`, and restart it. While it's running, create your
+user in the live stack's database from another terminal:
+
+```shell
+IMS_DB_HOST_PORT=13306 IMS_DB_USER_NAME=ims \
+  ./compose.ranger-ims-go add-user --envfile .env.dev --handle YourHandle
+```
+
+The Clubhouse database still starts, but IMS ignores it.
 
 Notes:
 
@@ -148,8 +148,6 @@ docker run --env-file .env -e IMS_HOSTNAME=0.0.0.0 -it -p 80:8080 ranger-ims-go:
 The `IMS_HOSTNAME` override is there because `.env.example` has the server listen only on
 `localhost`, which inside a container can't be reached from the host. Likewise, a database
 host of `localhost` in your `.env` would mean the container itself.
-
-Or use the quickstart compose stack above (`make compose/quickstart`).
 
 ## Upgrade dependencies
 

@@ -27,11 +27,10 @@ coverage/
 go.work
 go.work.sum
 
-# user-customized env files (the *.example templates are checked in; the
-# compose make targets copy them to these names on first run)
+# user-customized env files (the *.example templates are checked in;
+# `make compose/live` copies .env.dev.example to .env.dev on first run)
 .env
 .env.dev
-.env.quickstart
 
 # compiled program
 ranger-ims-go

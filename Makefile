@@ -57,11 +57,10 @@ run/live:
 	go tool -modfile=tools/go.mod air
 
 
-# The compose targets pass an explicit --env-file so the stacks read their own
-# env files instead of the ./.env used by `ims serve` run directly on your host.
-# The .env.dev / .env.quickstart files are gitignored and created on first run
-# from their checked-in *.example templates by the rules below, with each
-# replace_with_secure_random placeholder filled in with a distinct random value.
+# .env.dev is what compose/live reads, instead of the ./.env used by `ims serve`
+# run directly. It's gitignored, and created on first run from the checked-in
+# .env.dev.example by the rule below, with each replace_with_secure_random
+# placeholder filled in with a distinct random value.
 define fill-secrets
 	@while grep -q 'replace_with_secure_random' $@; do \
 		secret=$$(openssl rand -hex 24) || exit 1; \
@@ -72,19 +71,11 @@ endef
 .env.dev:
 	cp .env.dev.example .env.dev
 	$(fill-secrets)
-.env.quickstart:
-	cp .env.quickstart.example .env.quickstart
-	$(fill-secrets)
 
 ## compose/live: run the server on the host with live reloading, and its databases in Docker
 .PHONY: compose/live
 compose/live: .env.dev
 	go run bin/dev/dev.go
-
-## compose/quickstart: run IMS with the IMS-native directory (no Clubhouse DB)
-.PHONY: compose/quickstart
-compose/quickstart: .env.quickstart
-	docker compose --env-file .env.quickstart -f docker-compose.quickstart.yml up --build
 
 ## upgrade/deps/go: upgrade all Go deps, including the tools in tools/go.mod
 # templ's generator (a tool) and runtime library (an app dep) must stay on the

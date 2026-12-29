@@ -35,6 +35,7 @@ https://github.com/burningmantech/ranger-ims-go/commit/7c30d6a
 
 ### Removed
 
+- Removed the quickstart Docker Compose stack (`make compose/quickstart`). To try the IMS-native directory, use `make compose/live` with `IMS_DIRECTORY=ims` instead.
 - Removed the days filter from the Incidents page, as no one seemed to use it. https://github.com/burningmantech/ranger-ims-go/commit/c1cbd20
 
 ### Fixed
